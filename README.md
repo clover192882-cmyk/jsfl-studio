@@ -40,7 +40,7 @@ See [AI_GUIDE.md](AI_GUIDE.md) for complete API documentation, supported drawing
 3. In Animate, choose **Commands → Run Command…** and select that file.
 4. The command creates a new document with editable shapes/text and animation keyframes. Save it as an FLA.
 
-**Export PNG** downloads the selected frame at full stage resolution. **Animate JSFL** preserves library symbols, normal layers, sparse keyframes and classic motion tweens. The optimized elephant uses 2 symbols, 11 keys and 8 tween spans: 55 native drawing calls instead of 2,640. It supports 600 frames, 1–120 FPS, 32 layers and 256 symbols. Existing frame-by-frame scripts still export their explicit drawings; they are not automatically optimized. Shape tweens, modern motion-object XML, internal symbol animation, ActionScript and binary FLA generation remain unsupported. Font metrics and native shape merging may differ. Adobe Animate execution has not been verified here.
+**Export PNG** downloads the selected frame at full stage resolution. **Animate JSFL** preserves library symbols, normal layers, sparse keyframes and classic motion tweens. The optimized elephant uses 2 symbols, 11 keys and 8 tween spans: 55 native drawing calls instead of 2,640. It supports 600 frames, 1–120 FPS, 32 layers and 256 symbols. Existing frame-by-frame scripts still export their explicit drawings; they are not automatically optimized. Shape tweens, modern motion-object XML, internal symbol animation, ActionScript and binary FLA generation remain unsupported. Exports use independent oval/rectangle primitives and explicit per-shape styling to preserve overlapping detail. Font metrics may differ. Adobe Animate execution has not been verified here.
 
 ## Checks
 

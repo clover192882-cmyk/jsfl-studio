@@ -6,28 +6,33 @@ export function exportAnimate(scene){
   const q=value=>JSON.stringify(value).replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
   const d=scene.document,count=frameCount(scene),layers=sceneLayers(scene);
   const lines=['// JSFL Studio: symbols, layers, sparse keyframes and native classic tweens.', '// Run with Commands > Run Command in Adobe Animate, then save as FLA.', '(function () {','var doc = fl.createDocument();','if (!doc) throw new Error("Could not create an Animate document.");',`doc.width = ${q(d.width)};`,`doc.height = ${q(d.height)};`,`doc.backgroundColor = ${q(d.backgroundColor)};`,`doc.frameRate = ${q(d.frameRate)};`,'var timeline = doc.getTimeline();',
-    'var lastFill = "", lastStroke = "";',
+    'var previousObjectDrawingMode = fl.objectDrawingMode;',
     'function style(fs, fc, ss, sc, sw) {',
-    '  var f = fs + "|" + fc, s = ss + "|" + sc + "|" + sw;',
-    '  if (f !== lastFill) { var fill = doc.getCustomFill("toolbar"); fill.style = fs; if (fc) fill.color = fc; doc.setCustomFill(fill); lastFill = f; }',
-    '  if (s !== lastStroke) { var stroke = doc.getCustomStroke("toolbar"); stroke.style = ss; if (sc) stroke.color = sc; stroke.thickness = sw; doc.setCustomStroke(stroke); lastStroke = s; }',
-    '}'];
+    '  doc.selectNone();',
+    '  var stroke = doc.getCustomStroke("toolbar");',
+    '  stroke.style = ss; if (sc) stroke.color = sc; stroke.thickness = sw; doc.setCustomStroke(stroke);',
+    '  var fill = doc.getCustomFill("toolbar");',
+    '  fill.style = fs; if (fc) fill.color = fc; doc.setCustomFill(fill);',
+    '}',
+    'try {',
+    'fl.objectDrawingMode = true;'];
   function draw(shapes){for(const shape of shapes){
     lines.push('doc.selectNone();');
     if(shape.type==='instance'){
       lines.push(`doc.addItem({x:0,y:0}, doc.library.items[doc.library.findItemIndex(${q(shape.symbol)})]);`,'var instance = doc.selection[0];');
       for(const property of ['scaleX','scaleY','rotation','x','y'])lines.push(`instance.${property} = ${q(shape[property])};`);
-      lines.push('instance.colorMode = "alpha";',`instance.colorAlphaPercent = ${q(shape.colorAlphaPercent)};`,`instance.name = ${q(shape.name||'')};`,'lastFill = ""; lastStroke = "";');continue;
+      lines.push('instance.colorMode = "alpha";',`instance.colorAlphaPercent = ${q(shape.colorAlphaPercent)};`,`instance.name = ${q(shape.name||'')};`);continue;
     }
     lines.push(`style(${q(['none','noFill'].includes(shape.fill.style)?'noFill':'solid')}, ${q(shape.fill.color??null)}, ${q(['none','noStroke'].includes(shape.stroke.style)?'noStroke':'solid')}, ${q(shape.stroke.color??null)}, ${q(shape.stroke.thickness||1)});`);
     const bounds={left:shape.left,top:shape.top,right:shape.right,bottom:shape.bottom};
-    if(shape.type==='rect')lines.push(`doc.addNewRectangle(${q(bounds)}, ${q(shape.roundness||0)});`);
-    else if(shape.type==='oval')lines.push(`doc.addNewOval(${q(bounds)});`);
+    const suppressFill=['none','noFill'].includes(shape.fill.style),suppressStroke=['none','noStroke'].includes(shape.stroke.style);
+    if(shape.type==='rect')lines.push(`doc.addNewPrimitiveRectangle(${q(bounds)}, ${q(shape.roundness||0)}, ${q(suppressFill)}, ${q(suppressStroke)});`);
+    else if(shape.type==='oval')lines.push(`doc.addNewPrimitiveOval(${q(bounds)}, ${q(suppressFill)}, ${q(suppressStroke)});`);
     else if(shape.type==='line')lines.push(`doc.addNewLine(${q(shape.start)}, ${q(shape.end)});`);
     else if(shape.type==='text')lines.push(`doc.addNewText(${q(bounds)});`,`doc.setTextString(${q(shape.text)});`,`doc.setElementTextAttr("size", ${q(shape.fontSize)});`,`doc.setElementTextAttr("face", ${q(shape.font==='sans-serif'?'Arial':shape.font)});`,`doc.setElementTextAttr("fillColor", ${q(shape.color)});`);
   }}
   const symbols=new Map((scene.library??[]).map(s=>[s.name,s])),emitted=new Set();
-  function emit(name){if(emitted.has(name))return;const symbol=symbols.get(name);for(const child of symbol.shapes)if(child.type==='instance')emit(child.symbol);draw(symbol.shapes);lines.push('doc.selectAll();',`doc.convertToSymbol(${q(symbol.itemType)}, ${q(symbol.name)}, ${q(symbol.registrationPoint)});`,'doc.deleteSelection();','lastFill = ""; lastStroke = "";');emitted.add(name);}
+  function emit(name){if(emitted.has(name))return;const symbol=symbols.get(name);for(const child of symbol.shapes)if(child.type==='instance')emit(child.symbol);draw(symbol.shapes);lines.push('doc.selectAll();',`doc.convertToSymbol(${q(symbol.itemType)}, ${q(symbol.name)}, ${q(symbol.registrationPoint)});`,'doc.deleteSelection();');emitted.add(name);}
   for(const name of symbols.keys())emit(name);
   if(count>1)lines.push(`timeline.insertFrames(${count-1}, true, 0);`);
   for(let layerIndex=layers.length-1;layerIndex>=0;layerIndex--){const layer=layers[layerIndex];
@@ -38,5 +43,5 @@ export function exportAnimate(scene){
     for(let i=0;i<layer.keyframes.length;i++){const key=layer.keyframes[i];if(key.tweenType==='motion'){lines.push(`timeline.createMotionTween(${key.index}, ${layer.keyframes[i+1].index});`);for(const property of ['tweenEasing','motionTweenRotate','motionTweenRotateTimes','motionTweenScale'])lines.push(`timeline.layers[0].frames[${key.index}].${property} = ${q(key[property]??({tweenEasing:0,motionTweenRotate:'auto',motionTweenRotateTimes:0,motionTweenScale:true})[property])};`);}}
     lines.push(`timeline.layers[0].visible = ${q(layer.visible!==false)};`,`timeline.layers[0].locked = ${q(!!layer.locked)};`);
   }
-  lines.push('timeline.currentFrame = 0;','timeline.currentLayer = 0;','doc.selectNone();','fl.trace("JSFL Studio: native artwork and animation created. Save as FLA.");','})();','');return lines.join('\n');
+  lines.push('timeline.currentFrame = 0;','timeline.currentLayer = 0;','doc.selectNone();','fl.trace("JSFL Studio: native artwork and animation created. Save as FLA.");','} finally {','fl.objectDrawingMode = previousObjectDrawingMode;','}','})();','');return lines.join('\n');
 }

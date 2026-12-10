@@ -1,11 +1,11 @@
 {
   "name": "jsfl-studio",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "test": "node tests/engine.test.js && node tests/export.test.js && node tests/animation.test.js && node tests/tween.test.js",
+    "test": "node tests/engine.test.js && node tests/export.test.js && node tests/animation.test.js && node tests/tween.test.js && node tests/native-export.test.js",
     "test:live": "node tests/live.cjs && node tests/animation-live.cjs && node tests/tween-live.cjs"
   }
 }

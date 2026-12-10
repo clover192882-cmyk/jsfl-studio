@@ -115,6 +115,15 @@ Run `node agent.js capabilities` before scripting. `/api/capabilities` advertise
 
 `node agent.js status --frame 12` returns the interpolated instance transforms at zero-based frame 12 with the library definitions. `node agent.js png preview.png --frame 12` obtains the rendered result without changing playback. Hidden layers are excluded from these frame drawings. Inspect endpoint and intermediate frames, not only the first frame.
 
-`node agent.js export artwork-animate.jsfl` preserves symbols, layer order, visibility/locking, sparse keys, tween easing and rotation settings. Its generated style helper also avoids repeatedly changing identical toolbar styles. No FLA binary is generated. Run the exported command in Animate and save as FLA; actual Animate execution and timing are not verified in this environment.
+`node agent.js export artwork-animate.jsfl` preserves symbols, layer order, visibility/locking, sparse keys, tween easing and rotation settings. Ovals and rectangles are exported as independent primitive objects with explicit fill/stroke suppression. Styles are reapplied for every shape because native authoring operations can change toolbar state. Object drawing mode is enabled during export and restored in a finally block. This prevents relying on merge drawing and cached styles to retain overlapping detail. No FLA binary is generated. Run the exported command in Animate and save as FLA; actual Animate execution and timing are not verified in this environment.
 
 Limits: 600 frames, 1–120 FPS, 32 normal layers, 256 symbols, 16 levels of symbol nesting, and 100,000 stored shapes/instances across keys and library definitions. The three-second script timeout and trusted-script requirement still apply.
+
+
+## Native drawing compatibility
+
+The preview accepts the Adobe signatures `addNewOval(bounds, suppressFill, suppressStroke)` and `addNewRectangle(bounds, roundness, suppressFill, suppressStroke)`, plus `addNewPrimitiveOval` and `addNewPrimitiveRectangle` with the same respective arguments. Suppression arguments are optional booleans; passing both as true creates no shape. Primitive objects remain editable in Animate while keeping intersecting artwork separate.
+
+The 1.2.1 exporter correction addresses native results with outlined clouds or lost eye, ear and foot details. Tests include a separate host-style adapter that mutates toolbar state after drawing, not only replay through our own renderer. Actual execution of the corrected file still needs verification in Adobe Animate.
+
+Adobe references: [addNewPrimitiveOval](https://github.com/AdobeDocs/developers-animatesdk-docs/blob/master/Document_object/documen7.md), [addNewPrimitiveRectangle](https://github.com/AdobeDocs/developers-animatesdk-docs/blob/master/Document_object/documen8.md), [setCustomFill](https://github.com/AdobeDocs/developers-animatesdk-docs/blob/master/Document_object/docum470.md), [setCustomStroke](https://github.com/AdobeDocs/developers-animatesdk-docs/blob/master/Document_object/docum480.md), [objectDrawingMode](https://github.com/AdobeDocs/developers-animatesdk-docs/blob/master/flash_object_(fl)/fl44.md).
