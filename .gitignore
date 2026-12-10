@@ -1,0 +1,7 @@
+.data/
+node_modules/
+preview*.png
+.env
+.env.*
+.DS_Store
+Thumbs.db
