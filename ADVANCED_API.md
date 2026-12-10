@@ -1,0 +1,120 @@
+# Symbols, layers and native classic tweens
+
+Use these APIs when motion can be expressed as transforms. The exported JSFL draws library artwork once, places instances, and creates native classic tween spans. It does not expand tweened motion into per-frame drawings. Existing frame-by-frame scripts remain supported; they are not automatically converted to tweens.
+
+## Recommended recipe
+
+1. Draw the static background on its own layer.
+2. Extend the timeline once with `timeline.insertFrames(frameCount - 1, true, 0)`.
+3. Create one layer for each independently animated object.
+4. Draw that object once. Select it and call `doc.convertToSymbol('graphic', name, registration)`.
+5. Create a few endpoint keys with `insertKeyframe`, select the instance at each key, and change its transforms.
+6. Call `createMotionTween(start, end)` and set easing on the starting frame.
+7. Inspect an in-between frame through the API, and export the native JSFL.
+
+```js
+var doc = fl.getDocumentDOM();
+var timeline = doc.getTimeline();
+doc.frameRate = 24;
+timeline.insertFrames(47, true, 0);
+timeline.layers[0].name = 'Background';
+timeline.addNewLayer('Ball', 'normal', true);
+doc.setCustomFill({style:'solid', color:'#CA7655'});
+doc.setCustomStroke({style:'noStroke'});
+doc.addNewOval({left:100, top:400, right:180, bottom:480});
+doc.convertToSymbol('graphic', 'Ball', 'center');
+
+// The first instance is already selected after conversion.
+var homeY = doc.selection[0].y;
+timeline.insertKeyframe(23);
+timeline.currentFrame = 23;
+doc.selectAll();
+doc.selection[0].y = homeY - 220;
+doc.selection[0].rotation = 30;
+doc.selection[0].scaleX = 1.1;
+timeline.insertKeyframe(47);
+timeline.currentFrame = 47;
+doc.selectAll();
+doc.selection[0].y = homeY;
+doc.selection[0].rotation = 0;
+doc.selection[0].scaleX = 1;
+
+timeline.createMotionTween(0, 23);
+timeline.layers[timeline.currentLayer].frames[0].tweenEasing = 100;
+timeline.createMotionTween(23, 47);
+timeline.layers[timeline.currentLayer].frames[23].tweenEasing = -100;
+timeline.currentFrame = 0;
+```
+
+For a full example, import `artwork/tweened-elephant.jsfl`, or choose **Tweened elephant** in the gallery.
+
+## Timeline and layers
+
+- `timeline.layers` is ordered front to back; index 0 is the top layer.
+- `timeline.addNewLayer(name, 'normal', addAbove)` inserts above the current layer by default, selects it, returns its index, and starts it with a blank frame spanning the current document duration. It does not reset `currentFrame`; select frame 0 before drawing new artwork.
+- `timeline.currentLayer = index` selects an existing layer.
+- `timeline.findLayerIndex(name)` returns all matching layer indices.
+- Layer properties: `name`, `visible`, `locked`, and `layerType` (`'normal'` only). Visibility affects preview and export. Locking is exported UI metadata; script edits are not blocked by it.
+- `timeline.insertFrames(count, allLayers, afterFrame)` inserts held frames after the given frame, shifting later keys. `allLayers` defaults to true. With false only the active layer changes. Layers ending before the document's last frame disappear after their own exposure ends.
+- `insertKeyframe(frame)` copies the currently exposed drawing on the active layer into an independent endpoint; `insertBlankKeyframe(frame)` starts empty. They extend that layer as needed, clear the selection, and do not move the playhead.
+- `currentFrame`, `frameCount`, `layers[index].frames`, frame `startFrame`, `duration`, and `elements` remain available. Select the target frame explicitly before editing. `selectAll()` selects objects on the active layer and current exposure.
+
+## Library and instances
+
+`doc.convertToSymbol(type, name, registrationPoint)` replaces selected artwork on the active layer with one selected symbol instance. Names must be new and nonempty. Symbol types are `'graphic'`, `'movie clip'`, and `'button'`; this renderer previews their static artwork, including nested static symbol instances, not internal symbol timelines or button states.
+
+Registration points: `'top left'`, `'top center'`, `'top right'`, `'center left'`, `'center'`, `'center right'`, `'bottom left'`, `'bottom center'`, `'bottom right'`.
+
+The selected instance exposes:
+
+| Property | Meaning |
+| --- | --- |
+| `x`, `y` | Registration position on the stage |
+| `scaleX`, `scaleY` | Multipliers; 1 is 100%; negative values mirror |
+| `rotation` | Degrees around the registration point |
+| `colorAlphaPercent` | Opacity from 0 to 100; alpha mode only |
+| `name` | Instance name, preserved in export |
+| `libraryItem` | Read the referenced library item |
+
+`doc.moveSelectionBy({x,y})` moves selected primitives or instances. `doc.scaleSelection(x, y)`, `doc.rotateSelection(degrees)`, and `doc.setElementProperty(property, value)` operate on selected instances around each registration point. For grouped-selection transforms, first convert the group into one symbol. `doc.getSelectionRect()` returns the geometric selection bounds, or null. Bounds and font metrics approximate Animate and do not include exact stroke extents.
+
+Library methods:
+
+```js
+var library = doc.library;
+var exists = library.itemExists('Ball');
+var item = library.items[library.findItemIndex('Ball')];
+doc.addItem({x:300, y:250}, item);
+// Or:
+library.selectItem('Ball');
+library.addItemToDocument({x:500, y:250});
+```
+
+Placement selects the new instance. `library.addItemToDocument(point, name)` also accepts an explicit name. Keyframe copies share one library definition while retaining independent transforms. Nested static symbols export in dependency order.
+
+## Classic motion tweens
+
+`timeline.createMotionTween(start, end)` creates tween spans between existing endpoint keys on the active layer, creating copied endpoint keys if needed. Each span must contain exactly one instance of the same symbol at both ends, on its own layer. Put the background or other artwork on separate layers. The endpoint key is not tweened beyond itself.
+
+Alternatively, set `timeline.layers[layer].frames[start].tweenType = 'motion'` after creating endpoints. `'none'` disables a tween. Shape tween requests fail explicitly.
+
+Set properties on the **starting** frame:
+
+- `tweenEasing`: -100 to 100. Negative eases in, positive eases out, 0 is linear. The preview blends quadratic easing; the original native numeric value is preserved for Animate.
+- `motionTweenRotate`: `'auto'` (shortest turn), `'none'`, `'clockwise'`, or `'counter-clockwise'`.
+- `motionTweenRotateTimes`: nonnegative whole extra rotations, up to 100, for directed rotation.
+- `motionTweenScale`: true by default; false holds the start scale until the endpoint.
+
+Position, scale, rotation and opacity interpolate. Names and symbol identity remain constant across a span. For a symbol swap, create a non-tweened keyframe or another layer.
+
+This is native **classic** tween authoring. Shape morphing, modern motion-object XML, custom ease curves, motion paths, internal animated symbol timelines, and full Adobe Animate DOM compatibility are not implemented. Unsupported calls should be replaced with supported APIs; do not fabricate preview behavior.
+
+## AI inspection and efficient export
+
+Run `node agent.js capabilities` before scripting. `/api/capabilities` advertises the implemented methods and limits. `/api/preview` returns sparse `timeline.layers`, a reusable `library`, and `stats` for layer/keyframe/tween/symbol/stored-object counts. The legacy `timeline.keyframes` aliases the top layer; use `timeline.layers` for the complete timeline.
+
+`node agent.js status --frame 12` returns the interpolated instance transforms at zero-based frame 12 with the library definitions. `node agent.js png preview.png --frame 12` obtains the rendered result without changing playback. Hidden layers are excluded from these frame drawings. Inspect endpoint and intermediate frames, not only the first frame.
+
+`node agent.js export artwork-animate.jsfl` preserves symbols, layer order, visibility/locking, sparse keys, tween easing and rotation settings. Its generated style helper also avoids repeatedly changing identical toolbar styles. No FLA binary is generated. Run the exported command in Animate and save as FLA; actual Animate execution and timing are not verified in this environment.
+
+Limits: 600 frames, 1–120 FPS, 32 normal layers, 256 symbols, 16 levels of symbol nesting, and 100,000 stored shapes/instances across keys and library definitions. The three-second script timeout and trusted-script requirement still apply.

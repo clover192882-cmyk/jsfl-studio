@@ -11,7 +11,7 @@ test('Animate export replays every example with matching geometry and styles',()
     const source=render(code);const exported=exportAnimate(source);const replay=render(exported);
     assert.equal(replay.ok,true);assert.deepEqual(replay.document,source.document);
     // Native export maps the browser generic sans-serif family to Arial.
-    const normalize=shapes=>shapes.map(s=>({...s,...(s.type==='text'?{font:s.font==='sans-serif'?'Arial':s.font}:{}),stroke:['none','noStroke'].includes(s.stroke.style)?{style:'noStroke'}:s.stroke}));
+    const normalize=shapes=>shapes.map(s=>({...s,...(s.type==='text'?{font:s.font==='sans-serif'?'Arial':s.font}:{}),stroke:['none','noStroke'].includes(s.stroke?.style)?{style:'noStroke'}:s.stroke}));
     assert.deepEqual(normalize(replay.shapes),normalize(source.shapes));
     assert.match(exported,/fl.createDocument/);assert.doesNotMatch(exported,/style = "none"/);
   }
@@ -24,6 +24,6 @@ test('animated export preserves every keyframe, exposure, and FPS',()=>{
   const code=`var d=fl.getDocumentDOM(),t=d.getTimeline();d.frameRate=12;d.addNewOval({left:0,top:0,right:30,bottom:30});t.insertFrames(7,true,0);t.insertKeyframe(3);t.currentFrame=3;d.selectAll();d.moveSelectionBy({x:90,y:30});t.insertBlankKeyframe(6);`;
   for(const script of [code,samples['bounce.jsfl']]){
     const source=render(script),exported=exportAnimate(source),replay=render(exported);
-    assert.equal(replay.ok,true);const normalize=timeline=>({...timeline,keyframes:timeline.keyframes.map(k=>({...k,shapes:k.shapes.map(s=>({...s,stroke:['none','noStroke'].includes(s.stroke.style)?{style:'noStroke'}:s.stroke}))}))});assert.deepEqual(normalize(replay.timeline),normalize(source.timeline));assert.equal(replay.document.frameRate,source.document.frameRate);assert.match(exported,/timeline.insertFrames/);assert.match(exported,/timeline.insertBlankKeyframe/);
+    assert.equal(replay.ok,true);const normalize=timeline=>JSON.parse(JSON.stringify(timeline,(key,value)=>key==='stroke'&&['none','noStroke'].includes(value.style)?{style:'noStroke'}:value));assert.deepEqual(normalize(replay.timeline),normalize(source.timeline));assert.equal(replay.document.frameRate,source.document.frameRate);assert.match(exported,/timeline.insertFrames/);assert.match(exported,/timeline.insertBlankKeyframe/);
   }
 });

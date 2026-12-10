@@ -2,8 +2,9 @@ import http from 'node:http';
 import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { capabilities } from './capabilities.js';
 import { samples } from './samples.js';
-import { frameCount, frameShapes, validateScene } from './animation.js';
+import { frameCount, frameShapes, validateScene, sceneStats } from './animation.js';
 
 const root=import.meta.dirname;
 const dataDir=resolve(process.env.JSFL_DATA_DIR || resolve(root,'.data'));
@@ -43,6 +44,7 @@ async function api(req,res,path,params){
     return json(res,200,{token,project});
   }
   if(!authorized(req))throw fail(401,'Provide Authorization: Bearer <api-token>.');
+  if(path==='/api/capabilities'&&req.method==='GET')return json(res,200,capabilities);
   if(path==='/api/project'&&req.method==='GET')return json(res,200,project);
   if(path==='/api/project'&&req.method==='PUT'){
     const input=await payload(req);
@@ -61,7 +63,7 @@ async function api(req,res,path,params){
     const timer=setInterval(()=>res.write(': keepalive\n\n'),15000);req.on('close',()=>{clearInterval(timer);clients.delete(res)});return;
   }
   if(path==='/api/preview'&&req.method==='GET'){
-    if(params.has('frame')){if(preview.status!=='rendered')throw fail(404,'No successful preview for the current revision.');const frame=requestedFrame(params);const {timeline,...rest}=preview;return json(res,200,{...rest,frame,shapes:frameShapes(preview,frame),timeline:timeline?{frameCount:timeline.frameCount,keyframes:timeline.keyframes.map(({index,duration})=>({index,duration}))}:undefined,viewers:clients.size});}
+    if(params.has('frame')){if(preview.status!=='rendered')throw fail(404,'No successful preview for the current revision.');const frame=requestedFrame(params);const {timeline,...rest}=preview;return json(res,200,{...rest,frame,shapes:frameShapes(preview,frame),timeline:timeline?{frameCount:timeline.frameCount,keyframes:timeline.keyframes.map(({index,duration,tweenType})=>({index,duration,tweenType})),layers:timeline.layers?.map(l=>({...l,keyframes:l.keyframes.map(({index,duration,tweenType})=>({index,duration,tweenType}))}))}:undefined,viewers:clients.size});}
     return json(res,200,{...preview,viewers:clients.size,availableFrames:[...images.keys()]});
   }
   if(path==='/api/preview'&&req.method==='POST'){
@@ -70,7 +72,7 @@ async function api(req,res,path,params){
     if(!['rendered','error'].includes(input.status))throw fail(400,'Expected rendered or error status.');
     if(input.status==='rendered'&&(!input.document||!Array.isArray(input.shapes)||input.shapes.length>50000))throw fail(400,'A rendered preview requires document metadata and shapes.');
     if(input.status==='rendered'){try{validateScene(input);}catch(e){throw fail(400,e.message);}}
-    preview={revision:input.revision,status:input.status,document:input.document,shapes:input.shapes,timeline:input.timeline,logs:input.logs,error:input.error,renderTime:input.renderTime,renderedAt:new Date().toISOString()};clearImages();return json(res,200,{ok:true});
+    preview={revision:input.revision,status:input.status,document:input.document,shapes:input.shapes,timeline:input.timeline,library:input.library,logs:input.logs,error:input.error,renderTime:input.renderTime,stats:input.status==='rendered'?sceneStats(input):undefined,renderedAt:new Date().toISOString()};clearImages();return json(res,200,{ok:true});
   }
   if(path==='/api/preview.png'&&req.method==='PUT'){
     const revision=Number(req.headers['x-project-revision']);const image=await body(req,24*1024*1024);
@@ -90,7 +92,7 @@ async function api(req,res,path,params){
   }
   throw fail(404,'Unknown API route or method.');
 }
-const assets={'/':['index.html','text/html'],'/index.html':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/samples.js':['samples.js','text/javascript'],'/engine.js':['engine.js','text/javascript'],'/export.js':['export.js','text/javascript'],'/animation.js':['animation.js','text/javascript'],'/style.css':['style.css','text/css']};
+const assets={'/':['index.html','text/html'],'/index.html':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/samples.js':['samples.js','text/javascript'],'/engine.js':['engine.js','text/javascript'],'/export.js':['export.js','text/javascript'],'/animation.js':['animation.js','text/javascript'],'/tween-sample.js':['tween-sample.js','text/javascript'],'/style.css':['style.css','text/css']};
 const server=http.createServer(async(req,res)=>{
   try{const url=new URL(req.url,'http://localhost'),path=url.pathname;if(path.startsWith('/api/'))return await api(req,res,path,url.searchParams);const asset=assets[path];if(!asset||!['GET','HEAD'].includes(req.method))throw fail(404,'Not found');const content=await readFile(resolve(root,asset[0]));res.writeHead(200,{'Content-Type':asset[1],'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});res.end(req.method==='HEAD'?undefined:content);
   }catch(e){if(!res.headersSent)json(res,e.status||500,{error:e.status?e.message:'Internal server error.'});else res.end();}

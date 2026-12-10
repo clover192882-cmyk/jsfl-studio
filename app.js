@@ -1,4 +1,4 @@
-import { frameCount, frameShapes, keyframes } from './animation.js';
+import { frameCount, frameShapes, keyframes, sceneStats } from './animation.js';
 import { exportAnimate } from './export.js';
 import { samples } from './samples.js';
 const $=id=>document.getElementById(id);
@@ -12,16 +12,17 @@ function updateEditor(){ $('numbers').textContent=Array.from({length:editor.valu
 function position(){const before=editor.value.slice(0,editor.selectionStart).split('\n');$('position').textContent=`Ln ${before.length}, Col ${before.at(-1).length+1}`;}
 function fit(){if(!currentDocument)return;const fitScale=Math.min(($('viewport').clientWidth-70)/canvas.width,($('viewport').clientHeight-64)/canvas.height);const scale=zoom??fitScale;canvas.style.width=`${Math.max(.01,scale)*canvas.width}px`;canvas.style.height=`${Math.max(.01,scale)*canvas.height}px`;$('zoom-label').textContent=zoom===null?'Fit':Math.round(scale*100)+'%';}
 function drawFrame(target,result,frame=0){const ctx=target.getContext('2d');const d=result.document;if(target.width!==d.width)target.width=d.width;if(target.height!==d.height)target.height=d.height;ctx.clearRect(0,0,d.width,d.height);ctx.fillStyle=d.backgroundColor;ctx.fillRect(0,0,d.width,d.height);
-for(const s of frameShapes(result,frame)){ctx.save();ctx.beginPath();const w=s.right-s.left,h=s.bottom-s.top;
+function draw(shapes,depth=0){if(depth>16)throw Error('Symbol nesting is too deep.');for(const s of shapes){ctx.save();if(s.type==='instance'){const symbol=(result.library??[]).find(item=>item.name===s.symbol);if(!symbol)throw Error('Unknown symbol: '+s.symbol);ctx.translate(s.x,s.y);ctx.rotate(s.rotation*Math.PI/180);ctx.scale(s.scaleX,s.scaleY);ctx.globalAlpha*=s.colorAlphaPercent/100;draw(symbol.shapes,depth+1);ctx.restore();continue;}ctx.beginPath();const w=s.right-s.left,h=s.bottom-s.top;
 if(s.type==='rect'){ctx.roundRect(s.left,s.top,w,h,Math.max(0,Math.min(s.roundness||0,Math.abs(w)/2,Math.abs(h)/2)));}
 if(s.type==='oval'){ctx.ellipse((s.left+s.right)/2,(s.top+s.bottom)/2,Math.abs(w)/2,Math.abs(h)/2,0,0,Math.PI*2);}
 if(s.type==='line'){ctx.moveTo(s.start.x,s.start.y);ctx.lineTo(s.end.x,s.end.y);}
 if(s.type==='text'){ctx.fillStyle=s.color;ctx.font=`${s.fontSize}px ${s.font}`;ctx.textBaseline='top';String(s.text).split('\n').forEach((line,i)=>ctx.fillText(line,s.left,s.top+i*s.fontSize*1.2));}
-else{if(!['none','noFill'].includes(s.fill.style)&&s.type!=='line'){ctx.fillStyle=s.fill.color;ctx.fill();}if(!['none','noStroke'].includes(s.stroke.style)){ctx.strokeStyle=s.stroke.color;ctx.lineWidth=s.stroke.thickness||1;ctx.stroke();}}ctx.restore();}
+else{if(!['none','noFill'].includes(s.fill.style)&&s.type!=='line'){ctx.fillStyle=s.fill.color;ctx.fill();}if(!['none','noStroke'].includes(s.stroke.style)){ctx.strokeStyle=s.stroke.color;ctx.lineWidth=s.stroke.thickness||1;ctx.stroke();}}ctx.restore();}}
+draw(frameShapes(result,frame));
 }
-function paint(result,frame=0){const d=result.document;drawFrame(canvas,result,frame);currentDocument=d;$('dimensions').replaceChildren(document.createTextNode(`${d.width} × ${d.height} `),Object.assign(document.createElement('small'),{textContent:'px'}));$('stage-size').textContent=`${d.width} × ${d.height}`;$('bg-value').textContent=d.backgroundColor.toUpperCase();$('bg-swatch').style.background=d.backgroundColor;$('object-count').replaceChildren(document.createTextNode(frameShapes(result,frame).length+' '),Object.assign(document.createElement('small'),{textContent:'shapes'}));fit();}
+function paint(result,frame=0){const d=result.document;drawFrame(canvas,result,frame);currentDocument=d;$('dimensions').replaceChildren(document.createTextNode(`${d.width} × ${d.height} `),Object.assign(document.createElement('small'),{textContent:'px'}));$('stage-size').textContent=`${d.width} × ${d.height}`;$('bg-value').textContent=d.backgroundColor.toUpperCase();$('bg-swatch').style.background=d.backgroundColor;$('object-count').replaceChildren(document.createTextNode(frameShapes(result,frame).length+' '),Object.assign(document.createElement('small'),{textContent:'objects'}));fit();}
 function updateTimeline(){
-  const count=frameCount(lastScene);$('frame-slider').max=String(count-1);$('frame-slider').value=String(currentFrame);$('frame-slider').disabled=count<=1;$('frame-label').textContent=`${currentFrame+1} / ${count}`;$('timeline-summary').textContent=`${count} frame${count===1?'':'s'} · ${keyframes(lastScene).length} keyframe${keyframes(lastScene).length===1?'':'s'}`;$('duration-label').textContent=(count/lastScene.document.frameRate).toFixed(2)+' s';$('fps').value=String(lastScene.document.frameRate);
+  const count=frameCount(lastScene);$('frame-slider').max=String(count-1);$('frame-slider').value=String(currentFrame);$('frame-slider').disabled=count<=1;$('frame-label').textContent=`${currentFrame+1} / ${count}`;$('timeline-summary').textContent=`${count} frame${count===1?'':'s'} · ${keyframes(lastScene).length} keyframe${keyframes(lastScene).length===1?'':'s'} · ${sceneStats(lastScene).tweens} tween${sceneStats(lastScene).tweens===1?'':'s'} · ${sceneStats(lastScene).symbols} symbol${sceneStats(lastScene).symbols===1?'':'s'} · ${sceneStats(lastScene).layers} layer${sceneStats(lastScene).layers===1?'':'s'}`;$('duration-label').textContent=(count/lastScene.document.frameRate).toFixed(2)+' s';$('fps').value=String(lastScene.document.frameRate);
   for(const id of ['play','prev-frame','next-frame','first-frame'])$(id).disabled=count<=1;
 }
 function showFrame(frame){if(!lastScene)return;currentFrame=Math.min(frameCount(lastScene)-1,Math.max(0,frame));paint(lastScene,currentFrame);$('frame-slider').value=String(currentFrame);$('frame-label').textContent=`${currentFrame+1} / ${frameCount(lastScene)}`;}
@@ -74,7 +75,7 @@ async function saveAndRender(render=live()){clearTimeout(saveTimer);try{await sy
 async function report(result,renderRevision,elapsed,id){
   if(renderRevision!==revision||id!==generation)return;
   try{
-    await api('/api/preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:renderRevision,status:result.ok?'rendered':'error',document:result.document,shapes:result.shapes,timeline:result.timeline,logs:result.logs,error:result.error,renderTime:elapsed})});
+    await api('/api/preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:renderRevision,status:result.ok?'rendered':'error',document:result.document,shapes:result.shapes,timeline:result.timeline,library:result.library,logs:result.logs,error:result.error,renderTime:elapsed})});
     if(result.ok&&id===generation&&renderRevision===revision){const image=document.createElement('canvas');drawFrame(image,result,0);const blob=await new Promise(resolve=>image.toBlob(resolve,'image/png'));if(blob&&id===generation&&renderRevision===revision)await api('/api/preview.png',{method:'PUT',headers:{'Content-Type':'image/png','X-Project-Revision':String(renderRevision),'X-Frame-Index':'0'},body:blob});}
   }catch(e){if(e.status!==409)log(`Could not share render feedback: ${e.message}`,true);}
 }

@@ -1,30 +1,42 @@
-import { frameCount, keyframes } from './animation.js';
-// Recreate the supported scene using Adobe Animate's native drawing commands.
-export function exportAnimate(scene) {
-  if (!scene?.document || !Array.isArray(scene.shapes)) throw new Error('Render a script before exporting.');
-  const q = value => JSON.stringify(value).replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
-  const d=scene.document;
-  const lines=['// Created by JSFL Studio. Run with Commands > Run Command in Adobe Animate.', '// Opens a new document and creates editable shapes and animation keyframes. Save the result as an FLA.', '(function () {', 'var doc = fl.createDocument();', 'if (!doc) { throw new Error("Could not create an Animate document."); }', `doc.width = ${q(d.width)};`, `doc.height = ${q(d.height)};`, `doc.backgroundColor = ${q(d.backgroundColor)};`, `doc.frameRate = ${q(d.frameRate)};`];
-  const count=frameCount(scene);
-  lines.push('var timeline = doc.getTimeline();');
+import { frameCount, sceneLayers, validateScene } from './animation.js';
+// Emit sparse native Animate structure: library artwork once, then instances and tweens.
+export function exportAnimate(scene){
+  if(!scene?.document||!Array.isArray(scene.shapes))throw Error('Render a script before exporting.');
+  validateScene(scene);
+  const q=value=>JSON.stringify(value).replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
+  const d=scene.document,count=frameCount(scene),layers=sceneLayers(scene);
+  const lines=['// JSFL Studio: symbols, layers, sparse keyframes and native classic tweens.', '// Run with Commands > Run Command in Adobe Animate, then save as FLA.', '(function () {','var doc = fl.createDocument();','if (!doc) throw new Error("Could not create an Animate document.");',`doc.width = ${q(d.width)};`,`doc.height = ${q(d.height)};`,`doc.backgroundColor = ${q(d.backgroundColor)};`,`doc.frameRate = ${q(d.frameRate)};`,'var timeline = doc.getTimeline();',
+    'var lastFill = "", lastStroke = "";',
+    'function style(fs, fc, ss, sc, sw) {',
+    '  var f = fs + "|" + fc, s = ss + "|" + sc + "|" + sw;',
+    '  if (f !== lastFill) { var fill = doc.getCustomFill("toolbar"); fill.style = fs; if (fc) fill.color = fc; doc.setCustomFill(fill); lastFill = f; }',
+    '  if (s !== lastStroke) { var stroke = doc.getCustomStroke("toolbar"); stroke.style = ss; if (sc) stroke.color = sc; stroke.thickness = sw; doc.setCustomStroke(stroke); lastStroke = s; }',
+    '}'];
+  function draw(shapes){for(const shape of shapes){
+    lines.push('doc.selectNone();');
+    if(shape.type==='instance'){
+      lines.push(`doc.addItem({x:0,y:0}, doc.library.items[doc.library.findItemIndex(${q(shape.symbol)})]);`,'var instance = doc.selection[0];');
+      for(const property of ['scaleX','scaleY','rotation','x','y'])lines.push(`instance.${property} = ${q(shape[property])};`);
+      lines.push('instance.colorMode = "alpha";',`instance.colorAlphaPercent = ${q(shape.colorAlphaPercent)};`,`instance.name = ${q(shape.name||'')};`,'lastFill = ""; lastStroke = "";');continue;
+    }
+    lines.push(`style(${q(['none','noFill'].includes(shape.fill.style)?'noFill':'solid')}, ${q(shape.fill.color??null)}, ${q(['none','noStroke'].includes(shape.stroke.style)?'noStroke':'solid')}, ${q(shape.stroke.color??null)}, ${q(shape.stroke.thickness||1)});`);
+    const bounds={left:shape.left,top:shape.top,right:shape.right,bottom:shape.bottom};
+    if(shape.type==='rect')lines.push(`doc.addNewRectangle(${q(bounds)}, ${q(shape.roundness||0)});`);
+    else if(shape.type==='oval')lines.push(`doc.addNewOval(${q(bounds)});`);
+    else if(shape.type==='line')lines.push(`doc.addNewLine(${q(shape.start)}, ${q(shape.end)});`);
+    else if(shape.type==='text')lines.push(`doc.addNewText(${q(bounds)});`,`doc.setTextString(${q(shape.text)});`,`doc.setElementTextAttr("size", ${q(shape.fontSize)});`,`doc.setElementTextAttr("face", ${q(shape.font==='sans-serif'?'Arial':shape.font)});`,`doc.setElementTextAttr("fillColor", ${q(shape.color)});`);
+  }}
+  const symbols=new Map((scene.library??[]).map(s=>[s.name,s])),emitted=new Set();
+  function emit(name){if(emitted.has(name))return;const symbol=symbols.get(name);for(const child of symbol.shapes)if(child.type==='instance')emit(child.symbol);draw(symbol.shapes);lines.push('doc.selectAll();',`doc.convertToSymbol(${q(symbol.itemType)}, ${q(symbol.name)}, ${q(symbol.registrationPoint)});`,'doc.deleteSelection();','lastFill = ""; lastStroke = "";');emitted.add(name);}
+  for(const name of symbols.keys())emit(name);
   if(count>1)lines.push(`timeline.insertFrames(${count-1}, true, 0);`);
-  for(const key of keyframes(scene)){
-    if(key.index>0)lines.push(`timeline.insertBlankKeyframe(${key.index});`);
-    lines.push(`timeline.currentFrame = ${key.index};`);
-    for(const s of key.shapes) {
-    lines.push('doc.selectNone();','var fill = doc.getCustomFill("toolbar");');
-    lines.push(`fill.style = ${q(['none','noFill'].includes(s.fill.style)?'noFill':'solid')};`);
-    if(s.fill.color) lines.push(`fill.color = ${q(s.fill.color)};`);
-    lines.push('doc.setCustomFill(fill);','var stroke = doc.getCustomStroke("toolbar");',`stroke.style = ${q(['none','noStroke'].includes(s.stroke.style)?'noStroke':'solid')};`);
-    if(s.stroke.color)lines.push(`stroke.color = ${q(s.stroke.color)};`);
-    lines.push(`stroke.thickness = ${q(s.stroke.thickness || 1)};`,'doc.setCustomStroke(stroke);');
-    const bounds={left:s.left,top:s.top,right:s.right,bottom:s.bottom};
-    if(s.type==='rect')lines.push(`doc.addNewRectangle(${q(bounds)}, ${q(s.roundness||0)});`);
-    else if(s.type==='oval')lines.push(`doc.addNewOval(${q(bounds)});`);
-    else if(s.type==='line')lines.push(`doc.addNewLine(${q(s.start)}, ${q(s.end)});`);
-    else if(s.type==='text')lines.push(`doc.addNewText(${q(bounds)});`,`doc.setTextString(${q(s.text)});`,`doc.setElementTextAttr("size", ${q(s.fontSize)});`,`doc.setElementTextAttr("face", ${q(s.font==='sans-serif'?'Arial':s.font)});`,`doc.setElementTextAttr("fillColor", ${q(s.color)});`);
+  for(let layerIndex=layers.length-1;layerIndex>=0;layerIndex--){const layer=layers[layerIndex];
+    if(layerIndex<layers.length-1)lines.push(`timeline.addNewLayer(${q(layer.name)}, "normal", true);`);
+    lines.push('timeline.currentLayer = 0;',`timeline.layers[0].name = ${q(layer.name)};`);
+    for(const key of layer.keyframes){if(key.index>0)lines.push(`timeline.insertBlankKeyframe(${key.index});`);lines.push(`timeline.currentFrame = ${key.index};`);draw(key.shapes);}
+    if(layer.frameCount<count)lines.push(`timeline.insertBlankKeyframe(${layer.frameCount});`);
+    for(let i=0;i<layer.keyframes.length;i++){const key=layer.keyframes[i];if(key.tweenType==='motion'){lines.push(`timeline.createMotionTween(${key.index}, ${layer.keyframes[i+1].index});`);for(const property of ['tweenEasing','motionTweenRotate','motionTweenRotateTimes','motionTweenScale'])lines.push(`timeline.layers[0].frames[${key.index}].${property} = ${q(key[property]??({tweenEasing:0,motionTweenRotate:'auto',motionTweenRotateTimes:0,motionTweenScale:true})[property])};`);}}
+    lines.push(`timeline.layers[0].visible = ${q(layer.visible!==false)};`,`timeline.layers[0].locked = ${q(!!layer.locked)};`);
   }
-  }
-  lines.push('timeline.currentFrame = 0;','doc.selectNone();','fl.trace("JSFL Studio: artwork created. Save this document as an FLA.");','})();','');
-  return lines.join('\n');
+  lines.push('timeline.currentFrame = 0;','timeline.currentLayer = 0;','doc.selectNone();','fl.trace("JSFL Studio: native artwork and animation created. Save as FLA.");','})();','');return lines.join('\n');
 }

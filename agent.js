@@ -12,7 +12,8 @@ const token=process.env.JSFL_API_TOKEN || (await readFile(resolve(process.env.JS
 async function api(path,options={}){const res=await fetch(base+path,{...options,headers:{Authorization:`Bearer ${token}`,...options.headers}});if(!res.ok){const text=await res.text();throw Error(`HTTP ${res.status}: ${text}`);}return res;}
 try{
   if(!token)throw Error('Start the app first, or provide JSFL_API_TOKEN and JSFL_URL for another instance.');
-  if(command==='read')console.log(JSON.stringify(await (await api('/api/project')).json(),null,2));
+  if(command==='capabilities')console.log(JSON.stringify(await (await api('/api/capabilities')).json(),null,2));
+  else if(command==='read')console.log(JSON.stringify(await (await api('/api/project')).json(),null,2));
   else if(command==='write'){
     if(!args[0]||expected===undefined||!/^\d+$/.test(expected))throw Error('Usage: node agent.js write artwork.jsfl --revision N (use the revision returned by read)');
     const code=await readFile(args[0],'utf8');const filename=args[0].split(/[\\/]/).at(-1).replace(/\.[^.]+$/,'')+'.jsfl';
@@ -27,5 +28,5 @@ try{
     const scene=await (await api('/api/preview')).json();const project=await (await api('/api/project')).json();
     if(scene.status!=='rendered'||scene.revision!==project.revision)throw Error('The current revision has no successful preview. Keep the browser open and inspect status.');
     await writeFile(args[0],exportAnimate(scene));console.log(`Saved editable Animate JSFL for revision ${scene.revision} to ${args[0]}`);
-  }else throw Error('Commands: read | write file.jsfl --revision N | status [--frame N] | png output.png [--frame N] | export output.jsfl. Optional: --url URL.');
+  }else throw Error('Commands: capabilities | read | write file.jsfl --revision N | status [--frame N] | png output.png [--frame N] | export output.jsfl. Optional: --url URL.');
 }catch(error){console.error(error.message);process.exitCode=1;}

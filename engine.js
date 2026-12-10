@@ -1,45 +1,64 @@
-// Each render executes in a fresh, disposable worker.
+// Each script executes in a fresh worker; the scene retains symbols and tween spans.
 self.onmessage = ({data}) => {
-  const logs=[], keys=new Map([[0,[]]]);
-  let current=0,total=1,fill={style:'solid',color:'#000000'},stroke={style:'solid',color:'#000000',thickness:1};
+  const logs=[],library=[];
+  let current=0,currentLayer=0,selectedItem=null,fill={style:'solid',color:'#000000'},stroke={style:'solid',color:'#000000',thickness:1};
   const clone=value=>JSON.parse(JSON.stringify(value));
   function index(value){if(!Number.isInteger(value)||value<0||value>=600)throw Error('Frame indices must be integers from 0 to 599.');return value;}
-  function active(at=current){let start=0;for(const key of keys.keys())if(key<=at&&key>start)start=key;return keys.get(start);}
-  function budget(){let count=0;for(const shapes of keys.values())count+=shapes.length;if(count>100000)throw Error('An animation can contain at most 100,000 shapes across its keyframes.');}
-  function keyframe(at=current,blank=false){index(at);if(blank)keys.set(at,[]);else if(!keys.has(at))keys.set(at,clone(active(at)));total=Math.max(total,at+1);doc.selection=[];budget();}
-  const layer={name:'Layer 1',get frames(){return Array.from({length:total},(_,i)=>{let start=0;for(const key of keys.keys())if(key<=i&&key>start)start=key;const next=[...keys.keys()].filter(k=>k>start).sort((a,b)=>a-b)[0]??total;return {startFrame:start,duration:next-start,elements:keys.get(start)};});}};
+  function makeLayer(name){const layer={name,visible:true,locked:false,layerType:'normal',count:1,keys:new Map([[0,{shapes:[],tweenType:'none',tweenEasing:0,motionTweenRotate:'auto',motionTweenRotateTimes:0,motionTweenScale:true}]])};return layer;}
+  const layers=[makeLayer('Layer 1')];
+  const total=()=>Math.max(...layers.map(l=>l.count));
+  function activeKey(at=current,layer=layers[currentLayer]){let start=0;for(const key of layer.keys.keys())if(key<=at&&key>start)start=key;return layer.keys.get(start);}
+  const active=()=>activeKey().shapes;
+  function budget(){let count=library.reduce((n,s)=>n+s.shapes.length,0);for(const layer of layers)for(const key of layer.keys.values())count+=key.shapes.length;if(count>100000)throw Error('A scene can contain at most 100,000 stored shapes and instances.');}
+  function keyframe(at=current,blank=false){index(at);const layer=layers[currentLayer];if(blank||!layer.keys.has(at)){const key=clone(activeKey(at));for(const shape of key.shapes)if(shape.type==='instance')Object.defineProperty(shape,'libraryItem',{get:()=>symbol(shape.symbol)});if(blank)key.shapes=[];key.tweenType='none';layer.keys.set(at,key);}layer.count=Math.max(layer.count,at+1);doc.selection=[];budget();}
+  const layerViews=new WeakMap();
+  function view(layer){if(layerViews.has(layer))return layerViews.get(layer);const result={};for(const property of ['name','visible','locked','layerType'])Object.defineProperty(result,property,{enumerable:true,get:()=>layer[property],set:value=>{if(property==='layerType'&&value!=='normal')throw Error('Only normal layers are supported.');layer[property]=value;}});
+    Object.defineProperty(result,'frames',{get:()=>Array.from({length:layer.count},(_,i)=>{let start=0;for(const key of layer.keys.keys())if(key<=i&&key>start)start=key;const key=layer.keys.get(start),next=[...layer.keys.keys()].filter(k=>k>start).sort((a,b)=>a-b)[0]??layer.count;const frame={startFrame:start,duration:next-start,elements:key.shapes};
+      for(const property of ['tweenType','tweenEasing','motionTweenRotate','motionTweenRotateTimes','motionTweenScale'])Object.defineProperty(frame,property,{enumerable:true,get:()=>key[property],set:value=>{if(property==='tweenType'&&!['none','motion'].includes(value))throw Error('Only classic motion tweens are supported. Convert artwork to a symbol first.');if(property==='tweenEasing'&&(!Number.isFinite(value)||value < -100||value>100))throw Error('Tween easing must be between -100 and 100.');key[property]=value;}});return frame;})});layerViews.set(layer,result);return result;
+  }
   const timeline={
-    layers:[layer],
-    get currentFrame(){return current;},set currentFrame(value){index(value);if(value>=total)throw Error('Create a frame with insertFrames or insertBlankKeyframe before selecting it.');current=value;doc.selection=[];},
-    get frameCount(){return total;},
-    get currentLayer(){return 0;},set currentLayer(value){if(value!==0)throw Error('This preview supports one timeline layer.');},
+    get layers(){return layers.map(view);},
+    get currentFrame(){return current;},set currentFrame(value){index(value);if(value>=total())throw Error('Create a frame with insertFrames or insertBlankKeyframe before selecting it.');current=value;doc.selection=[];},
+    get frameCount(){return total();},get currentLayer(){return currentLayer;},set currentLayer(value){if(!Number.isInteger(value)||!layers[value])throw Error('Select an existing layer index.');currentLayer=value;doc.selection=[];},
+    addNewLayer(name='Layer '+(layers.length+1),type='normal',above=true){if(type!=='normal')throw Error('Only normal layers are supported.');if(layers.length>=32)throw Error('A preview supports at most 32 layers.');const layer=makeLayer(String(name));layer.count=total();const at=currentLayer+(above?0:1);layers.splice(at,0,layer);currentLayer=at;doc.selection=[];return at;},
+    findLayerIndex:name=>layers.flatMap((l,i)=>l.name===name?[i]:[]),
     insertBlankKeyframe:at=>keyframe(at,true),insertKeyframe:at=>keyframe(at,false),
-    insertFrames(count=1,allLayers=true,at=current){
-      if(!Number.isInteger(count)||count<1||total+count>600)throw Error('An animation supports 1 to 600 frames.');index(at);if(at>=total)throw Error('The insertion frame must exist.');
-      for(const key of [...keys.keys()].sort((a,b)=>b-a))if(key>at){keys.set(key+count,keys.get(key));keys.delete(key);}total+=count;doc.selection=[];
-    }
+    insertFrames(count=1,allLayers=true,at=current){if(!Number.isInteger(count)||count<1||total()+count>600)throw Error('An animation supports 1 to 600 frames.');index(at);if(at>=total())throw Error('The insertion frame must exist.');for(const layer of allLayers?layers:[layers[currentLayer]]){for(const key of [...layer.keys.keys()].sort((a,b)=>b-a))if(key>at){layer.keys.set(key+count,layer.keys.get(key));layer.keys.delete(key);}layer.count=Math.max(layer.count,at+1)+count;}doc.selection=[];},
+    createMotionTween(start=current,end){index(start);const layer=layers[currentLayer];if(!layer.keys.has(start))keyframe(start);if(end===undefined)end=[...layer.keys.keys()].filter(k=>k>start).sort((a,b)=>a-b)[0];index(end);if(end<=start)throw Error('A tween needs an end keyframe after its start.');if(!layer.keys.has(end))keyframe(end);const positions=[...layer.keys.keys()].filter(k=>k>=start&&k<end);for(const at of positions)layer.keys.get(at).tweenType='motion';return true;}
   };
   function add(type,props){const shapes=active();if(shapes.length>=50000)throw Error('A frame can contain at most 50,000 shapes.');const shape={type,...props,fill:{...fill},stroke:{...stroke}};shapes.push(shape);doc.selection=[shape];return shape;}
+  function symbol(name){const found=library.find(s=>s.name===name);if(!found)throw Error('Unknown library symbol: '+name);return found;}
+  function bounds(shape,depth=0){if(depth>16)throw Error('Symbol nesting is limited to 16 levels.');if(shape.type==='instance'){const item=symbol(shape.symbol),corners=[[item.bounds.left,item.bounds.top],[item.bounds.right,item.bounds.top],[item.bounds.left,item.bounds.bottom],[item.bounds.right,item.bounds.bottom]],r=(shape.rotation||0)*Math.PI/180;const points=corners.map(([x,y])=>{x*=shape.scaleX;y*=shape.scaleY;return {x:shape.x+x*Math.cos(r)-y*Math.sin(r),y:shape.y+x*Math.sin(r)+y*Math.cos(r)}});return {left:Math.min(...points.map(p=>p.x)),right:Math.max(...points.map(p=>p.x)),top:Math.min(...points.map(p=>p.y)),bottom:Math.max(...points.map(p=>p.y))};}if(shape.type==='line')return {left:Math.min(shape.start.x,shape.end.x),top:Math.min(shape.start.y,shape.end.y),right:Math.max(shape.start.x,shape.end.x),bottom:Math.max(shape.start.y,shape.end.y)};return {left:shape.left,top:shape.top,right:shape.right,bottom:shape.bottom};}
+  function move(shape,x,y){if(shape.type==='instance'){shape.x+=x;shape.y+=y;}else if(shape.type==='line'){shape.start={x:shape.start.x+x,y:shape.start.y+y};shape.end={x:shape.end.x+x,y:shape.end.y+y};}else{shape.left+=x;shape.right+=x;shape.top+=y;shape.bottom+=y;}}
+  function instance(item,point){const result={type:'instance',elementType:'instance',instanceType:'symbol',symbol:item.name,x:point.x,y:point.y,scaleX:1,scaleY:1,rotation:0,colorAlphaPercent:100,colorMode:'alpha',name:''};Object.defineProperty(result,'libraryItem',{enumerable:false,get:()=>item});return result;}
+  function selectInstances(action){if(doc.selection.some(s=>s.type!=='instance'))throw Error('Convert the selection to a symbol before transforming it.');doc.selection.forEach(action);}
   const doc={
     width:960,height:640,backgroundColor:'#f5efe3',frameRate:24,selection:[],
     getCustomFill:()=>({...fill}),setCustomFill:f=>{fill={...f}},getCustomStroke:()=>({...stroke}),setCustomStroke:s=>{stroke={...s}},
     addNewRectangle:(rect,roundness=0)=>add('rect',{...rect,roundness}),addNewOval:rect=>add('oval',{...rect}),addNewLine:(start,end)=>add('line',{start,end}),
-    addNewText:rect=>add('text',{...rect,text:'',fontSize:24,color:fill.color,font:'sans-serif'}),
-    setTextString:text=>doc.selection.filter(s=>s.type==='text').forEach(s=>s.text=String(text)),
-    setElementTextAttr:(key,value)=>doc.selection.filter(s=>s.type==='text').forEach(s=>s[({size:'fontSize',face:'font',fillColor:'color'})[key]||key]=value),
-    selectAll:()=>{doc.selection=[...active()]},selectNone:()=>{doc.selection=[]},
-    deleteSelection:()=>{const shapes=active();for(const s of doc.selection){const i=shapes.indexOf(s);if(i>=0)shapes.splice(i,1)}doc.selection=[]},
-    moveSelectionBy:({x,y})=>doc.selection.forEach(s=>{if(s.type==='line'){s.start={x:s.start.x+x,y:s.start.y+y};s.end={x:s.end.x+x,y:s.end.y+y}}else{s.left+=x;s.right+=x;s.top+=y;s.bottom+=y}}),
-    getTimeline:()=>timeline
+    addNewText:rect=>add('text',{...rect,text:'',fontSize:24,color:fill.color,font:'sans-serif'}),setTextString:text=>doc.selection.filter(s=>s.type==='text').forEach(s=>s.text=String(text)),setElementTextAttr:(key,value)=>doc.selection.filter(s=>s.type==='text').forEach(s=>s[({size:'fontSize',face:'font',fillColor:'color'})[key]||key]=value),
+    selectAll:()=>{doc.selection=[...active()]},selectNone:()=>{doc.selection=[]},deleteSelection:()=>{const shapes=active();for(const s of doc.selection){const i=shapes.indexOf(s);if(i>=0)shapes.splice(i,1)}doc.selection=[]},moveSelectionBy:({x,y})=>doc.selection.forEach(s=>move(s,x,y)),
+    scaleSelection:(x,y=x)=>selectInstances(s=>{s.scaleX*=x;s.scaleY*=y}),rotateSelection:degrees=>selectInstances(s=>{s.rotation+=degrees}),setElementProperty:(property,value)=>{if(!['x','y','scaleX','scaleY','rotation','colorAlphaPercent','name'].includes(property))throw Error('Unsupported element property: '+property);selectInstances(s=>{s[property]=value})},
+    getSelectionRect(){if(!doc.selection.length)return null;const all=doc.selection.map(s=>bounds(s));return {left:Math.min(...all.map(b=>b.left)),top:Math.min(...all.map(b=>b.top)),right:Math.max(...all.map(b=>b.right)),bottom:Math.max(...all.map(b=>b.bottom))};},
+    convertToSymbol(type,name,registration='center'){
+      if(!['graphic','movie clip','button'].includes(type))throw Error('Symbol type must be graphic, movie clip, or button.');if(typeof name!=='string'||!name||library.some(s=>s.name===name))throw Error('Use a new, nonempty symbol name.');if(library.length>=256)throw Error('A preview supports at most 256 symbols.');if(!doc.selection.length)throw Error('Select artwork before converting it to a symbol.');
+      const registrations={'top left':[0,0],'top center':[.5,0],'top right':[1,0],'center left':[0,.5],center:[.5,.5],'center right':[1,.5],'bottom left':[0,1],'bottom center':[.5,1],'bottom right':[1,1]};const point=registrations[registration];if(!point)throw Error('Unsupported registration point: '+registration);
+      const b=doc.getSelectionRect(),x=b.left+(b.right-b.left)*point[0],y=b.top+(b.bottom-b.top)*point[1],selected=[...doc.selection],shapes=clone(selected);shapes.forEach(s=>move(s,-x,-y));const item={name,itemType:type,registrationPoint:registration,bounds:{left:b.left-x,top:b.top-y,right:b.right-x,bottom:b.bottom-y},shapes};library.push(item);
+      const list=active(),at=Math.min(...selected.map(s=>list.indexOf(s)));for(const shape of selected){const i=list.indexOf(shape);if(i>=0)list.splice(i,1);}const placed=instance(item,{x,y});list.splice(at,0,placed);doc.selection=[placed];budget();return item;
+    },
+    addItem(point,item){const found=typeof item==='string'?symbol(item):symbol(item.name);const placed=instance(found,point);active().push(placed);doc.selection=[placed];return true;},
+    getTimeline:()=>timeline,
+    library:{get items(){return library;},itemExists:name=>library.some(s=>s.name===name),findItemIndex:name=>library.findIndex(s=>s.name===name),selectItem(name){symbol(name);selectedItem=name;return true;},addItemToDocument(point,name=selectedItem){return doc.addItem(point,symbol(name));}}
   };
   const fl={getDocumentDOM:()=>doc,createDocument:()=>doc,trace:(...args)=>logs.push(args.map(String).join(' ')),outputPanel:{clear:()=>{logs.length=0}}};
   try{
     new Function('fl','flash','alert',data.code)(fl,fl,message=>logs.push(String(message)));
-    if(!Number.isInteger(doc.width)||!Number.isInteger(doc.height)||doc.width<1||doc.height<1||doc.width>8192||doc.height>8192)throw Error('Stage dimensions must be integers between 1 and 8192 pixels.');
-    if(!Number.isFinite(doc.frameRate)||doc.frameRate<1||doc.frameRate>120)throw Error('Frame rate must be between 1 and 120 FPS.');
-    budget();
-    const positions=[...keys.keys()].sort((a,b)=>a-b);
-    const keyframes=positions.map((at,i)=>({index:at,duration:(positions[i+1]??total)-at,shapes:keys.get(at)}));
-    self.postMessage({ok:true,shapes:keyframes[0].shapes,logs,document:{width:doc.width,height:doc.height,backgroundColor:doc.backgroundColor,frameRate:doc.frameRate},timeline:{frameCount:total,keyframes}});
+    if(!Number.isInteger(doc.width)||!Number.isInteger(doc.height)||doc.width<1||doc.height<1||doc.width>8192||doc.height>8192)throw Error('Stage dimensions must be integers between 1 and 8192 pixels.');if(!Number.isFinite(doc.frameRate)||doc.frameRate<1||doc.frameRate>120)throw Error('Frame rate must be between 1 and 120 FPS.');budget();
+    const serialized=layers.map(layer=>{const positions=[...layer.keys.keys()].sort((a,b)=>a-b);return {name:layer.name,visible:layer.visible,locked:layer.locked,layerType:layer.layerType,frameCount:layer.count,keyframes:positions.map((at,i)=>({index:at,duration:(positions[i+1]??layer.count)-at,...clone(layer.keys.get(at))}))};});
+    for(const layer of serialized)for(let i=0;i<layer.keyframes.length;i++){const key=layer.keyframes[i],next=layer.keyframes[i+1];if(key.tweenType==='motion'){if(!next||key.shapes.length!==1||next.shapes.length!==1||key.shapes[0].type!=='instance'||key.shapes[0].symbol!==next.shapes[0].symbol)throw Error('Each classic tween span needs one matching symbol instance at both endpoints, on its own layer.');}if(!['auto','none','clockwise','counter-clockwise'].includes(key.motionTweenRotate)||!Number.isInteger(key.motionTweenRotateTimes)||key.motionTweenRotateTimes<0||key.motionTweenRotateTimes>100)throw Error('Invalid motion tween rotation settings.');}
+    for(const list of [...serialized.flatMap(l=>l.keyframes.map(k=>k.shapes)),...library.map(s=>s.shapes)])for(const shape of list)if(shape.type==='instance'){symbol(shape.symbol);for(const p of ['x','y','scaleX','scaleY','rotation','colorAlphaPercent'])if(!Number.isFinite(shape[p]))throw Error('Symbol transform values must be finite numbers.');if(shape.colorMode&&shape.colorMode!=='alpha')throw Error('Only alpha instance color mode is supported.');if(shape.colorAlphaPercent<0||shape.colorAlphaPercent>100)throw Error('Instance alpha must be between 0 and 100 percent.');}
+    const visiting=new Set(),depths=new Map();function checkDepth(name){if(visiting.has(name))throw Error('Cyclic symbol nesting.');if(depths.has(name))return depths.get(name);visiting.add(name);let depth=1;for(const child of symbol(name).shapes)if(child.type==='instance')depth=Math.max(depth,1+checkDepth(child.symbol));if(depth>16)throw Error('Symbol nesting is limited to 16 levels.');visiting.delete(name);depths.set(name,depth);return depth;}for(const item of library)checkDepth(item.name);
+    const shapes=serialized.filter(l=>l.visible).reverse().flatMap(l=>l.keyframes[0].shapes);
+    self.postMessage({ok:true,shapes,logs,document:{width:doc.width,height:doc.height,backgroundColor:doc.backgroundColor,frameRate:doc.frameRate},library:clone(library),timeline:{frameCount:total(),keyframes:serialized[0].keyframes,layers:serialized}});
   }catch(error){self.postMessage({ok:false,error:error.message,logs});}
 };

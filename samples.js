@@ -1,4 +1,6 @@
+import { tweenSample } from './tween-sample.js';
 export const samples = {
+ 'tweened-elephant.jsfl': tweenSample,
 'bounce.jsfl': `// A seamless two-second bounce, made of editable keyframes.
 var doc = fl.getDocumentDOM();
 doc.width = 960;
