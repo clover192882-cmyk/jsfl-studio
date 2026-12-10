@@ -1,0 +1,32 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const {spawn,execFile}=require('node:child_process');
+const {promisify}=require('node:util');
+const {mkdtemp,readFile,rm}=require('node:fs/promises');
+const {join,resolve}=require('node:path');
+const {tmpdir}=require('node:os');
+const exec=promisify(execFile),root=resolve(__dirname,'..');
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'jsfl-animation-'));let server,browser;
+ try{
+  server=spawn(process.execPath,[join(root,'server.js')],{env:{...process.env,PORT:'0',HOST:'127.0.0.1',JSFL_DATA_DIR:dir}});
+  const base=await new Promise((resolve,reject)=>{server.once('error',reject);server.once('exit',code=>reject(Error('Server exited '+code)));server.stdout.on('data',d=>{const match=/port (\d+)/.exec(String(d));if(match)resolve('http://127.0.0.1:'+match[1])});});
+  const token=(await readFile(join(dir,'api-token'),'utf8')).trim();
+  const api=(path,options={})=>fetch(base+path,{...options,headers:{Authorization:`Bearer ${token}`,...options.headers}});
+  const project=async()=>await (await api('/api/project')).json();
+  async function rendered(predicate){for(let i=0;i<80;i++){const scene=await (await api('/api/preview')).json();if(scene.status==='error')throw Error(scene.error);if(scene.status==='rendered'&&predicate(scene))return scene;await delay(100)}throw Error('Timed out waiting for animation render.');}
+  browser=await chromium.launch({headless:true,executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
+  const page=await browser.newPage({viewport:{width:1440,height:1100}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(base);await page.waitForFunction(()=>document.querySelector('#render-badge').textContent==='Rendered');
+  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAE0lEQVR4nGMwmHABiBgaNjwAIgAtTgdBpZKzsAAAAABJRU5ErkJggg==','base64');
+  await page.click('#assets-button');await page.locator('#asset-upload').setInputFiles({name:'reference.png',mimeType:'image/png',buffer:png});await page.waitForFunction(()=>document.querySelector('#asset-list').textContent.includes('reference'));await page.click('#close-assets');
+  const code=`var d=fl.getDocumentDOM(),t=d.getTimeline();t.layers[0].name='Character';t.layers[0].layerType='folder';t.addNewLayer('Curved hair','normal',false);t.layers[1].parentLayer=t.layers[0];d.setCustomStroke({style:'noStroke'});d.setCustomFill({style:'solid',color:'#608fc3'});var p=fl.drawingLayer.newPath();p.addCubicCurve(100,100,100,300,400,300,400,100);p.close();p.makeShape(false,true);t.addNewLayer('Reference','normal',false);t.layers[2].parentLayer=t.layers[0];d.addBitmap('reference',{left:20,top:20,right:80,bottom:80});`;
+  const saved=await project();const result=await api('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:saved.revision,filename:'art.jsfl',code})});assert.equal(result.status,200);const scene=await rendered(s=>s.revision===saved.revision+1);assert.equal(scene.assets[0].id,'reference');assert.equal(scene.timeline.layers[1].parentIndex,0);assert.equal(scene.timeline.layers[2].parentIndex,0);await page.locator('#layer-tree > summary').click();assert.match(await page.locator('#layer-list').innerText(),/Character/);assert.match(await page.locator('#layer-list').innerText(),/Curved hair/);
+  const output=page.waitForEvent('download');await page.click('#export-jsfl');const download=await output;assert.equal(download.suggestedFilename(),'art-animate.zip');const zip=await readFile(await download.path());assert.equal(zip.readUInt32LE(0),0x04034b50);assert.ok(zip.includes(Buffer.from('assets/reference.png')));assert.ok(zip.includes(Buffer.from('path.addCubicCurve')));assert.ok(zip.includes(Buffer.from('parentLayer')));
+  const masked=`var d=fl.getDocumentDOM();d.width=d.height=96;d.backgroundColor='#ffffff';d.setCustomStroke({style:'noStroke'});d.library.addNewItem('graphic','Windowed');d.library.editItem('Windowed');var t=d.getTimeline();t.layers[0].name='Animated window';t.layers[0].layerType='mask';d.addNewOval({left:10,top:10,right:50,bottom:50},false,true);d.convertToSymbol('graphic','Window','center');t.insertFrames(10,true,0);t.insertKeyframe(10);t.currentFrame=10;d.selectAll();d.selection[0].x=60;t.createMotionTween(0,10);t.layers[0].frames[0].setCustomEase('all',[{x:0,y:0},{x:1/3,y:0},{x:2/3,y:0},{x:1,y:1}]);t.addNewLayer('Paint','masked',false);t.layers[1].parentLayer=t.layers[0];t.currentFrame=0;d.setCustomFill({style:'solid',color:'#ff0000'});d.addNewRectangle({left:0,top:0,right:96,bottom:96},0,false,true);d.exitEditMode();d.library.addItemToDocument({x:0,y:0},'Windowed');d.getTimeline().insertFrames(10,true,0);`;
+  const before=await project();assert.equal((await api('/api/project',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:before.revision,filename:'mask.jsfl',code:masked})})).status,200);const advanced=await rendered(s=>s.revision===before.revision+1);assert.equal(advanced.library.find(s=>s.name==='Windowed').timeline.frameCount,11);await page.getByText('Symbol · Windowed · 11 frames',{exact:true}).click();assert.match(await page.locator('#layer-list').innerText(),/Mask · Animated window/);assert.match(await page.locator('#layer-list').innerText(),/Masked layer · Paint/);
+  async function pixels(frame,points){return page.locator('#frame-slider').evaluate((slider,{frame,points})=>{slider.value=String(frame);slider.dispatchEvent(new Event('input'));const ctx=document.querySelector('#stage').getContext('2d');return points.map(([x,y])=>Array.from(ctx.getImageData(x,y,1,1).data));},{frame,points});}
+  assert.deepEqual(await pixels(0,[[5,5],[30,30],[12,30]]),[[255,255,255,255],[255,0,0,255],[255,0,0,255]]);assert.deepEqual(await pixels(5,[[12,30],[34,30]]),[[255,255,255,255],[255,0,0,255]]);assert.deepEqual(await pixels(10,[[30,30],[60,30]]),[[255,255,255,255],[255,0,0,255]]);
+  await page.screenshot({path:join(root,'preview-art.png'),fullPage:true});assert.deepEqual(errors,[]);console.log('Art live checks passed: PNG upload, image decoding, curve rendering, folder tree, asset feedback, ZIP export, nested playback, animated masks and custom easing pixels.');
+ }finally{if(browser)await browser.close();if(server){const exited=new Promise(r=>server.once('exit',r));server.kill();await exited;}await rm(dir,{recursive:true,force:true});}
+})().catch(e=>{console.error(e);process.exitCode=1});

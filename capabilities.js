@@ -1,14 +1,16 @@
 export const capabilities={
-  apiVersion:2,
-  agentWorkflow:['capabilities','read','write --revision N','status','audit','png --frame N','export'],
+  apiVersion:3,
+  agentWorkflow:['capabilities','assets','asset ID image.png','read','write --revision N','status','audit','png --frame N','export'],
   preferredAnimation:'Draw each asset once, convert it to a symbol, place one instance on each tween layer, and use sparse endpoint keys with classic motion tweens. Preserve native structure on export.',
-  limits:{frames:600,fps:[1,120],layers:32,symbols:256,symbolDepth:16,storedObjects:100000},
-  document:['getTimeline','getCustomFill','setCustomFill','getCustomStroke','setCustomStroke','addNewRectangle','addNewOval','addNewPrimitiveRectangle','addNewPrimitiveOval','addNewLine','addNewText','setTextString','setElementTextAttr','selectAll','selectNone','deleteSelection','moveSelectionBy','convertToSymbol','addItem','scaleSelection','rotateSelection','setElementProperty','getSelectionRect'],
+  limits:{frames:600,fps:[1,120],layers:64,symbols:256,symbolDepth:16,storedObjects:100000},
+  document:['getTimeline','exitEditMode','getCustomFill','setCustomFill','getCustomStroke','setCustomStroke','addNewRectangle','addNewOval','addNewPrimitiveRectangle','addNewPrimitiveOval','addNewLine','addNewText','setTextString','setElementTextAttr','selectAll','selectNone','deleteSelection','moveSelectionBy','convertToSymbol','addItem','scaleSelection','rotateSelection','setElementProperty','getSelectionRect','addBitmap'],
   timeline:['currentFrame','currentLayer','frameCount','layers','addNewLayer','findLayerIndex','insertFrames','insertKeyframe','insertBlankKeyframe','createMotionTween'],
-  frame:['startFrame','duration','elements','tweenType','tweenEasing','motionTweenRotate','motionTweenRotateTimes','motionTweenScale'],
-  library:['items','itemExists','findItemIndex','selectItem','addItemToDocument'],
-  instance:['x','y','scaleX','scaleY','rotation','colorAlphaPercent','name','libraryItem'],
+  art:{paths:['addPoint','addCurve','addCubicCurve','close','newContour','makeShape'],images:'PNG assets through asset API and doc.addBitmap; ZIP export with external PNGs',folders:'normal/folder/mask/masked layers, parentLayer references; hidden folders hide descendants; contiguous children below parent',generatedImages:'Agent supplies images from its own generation tool; no model is bundled'},
+  frame:['startFrame','duration','elements','tweenType','tweenEasing','motionTweenRotate','motionTweenRotateTimes','motionTweenScale','hasCustomEase','useSingleEaseCurve','getCustomEase','setCustomEase'],
+  library:['items','itemExists','findItemIndex','selectItem','addItemToDocument','addNewItem','editItem'],
+  instance:['x','y','scaleX','scaleY','rotation','colorAlphaPercent','name','libraryItem','firstFrame','loop'],
   tween:{type:'classic motion',oneSymbolPerLayer:true,easing:[-100,100],properties:['x','y','scaleX','scaleY','rotation','colorAlphaPercent'],rotation:['auto','none','clockwise','counter-clockwise']},
-  nativeExport:{librarySymbols:true,multipleLayers:true,classicMotionTweens:true,sparseKeyframes:true,expandsTweenFrames:false,isolatedDrawingPrimitives:true,explicitFillStrokeSuppression:true,explicitStrokeShapeFill:true,reusesCompatibleInstanceKeys:true,exportAudit:true},
-  unsupported:['shape tweens','modern motion-object XML','custom ease curves','nested symbol timelines','ActionScript','mask/guide/folder layers','FLA parsing','bitmap imports','arbitrary paths','gradients']
+  advanced:{symbolTimelines:'animated synchronized graphic timelines via library.editItem and doc.exitEditMode',parenting:'nested symbol transforms; no dynamic reparenting',masks:'animated vector-fill masks; PNGs may be masked content',customEase:'single all-property cubic curve, 4–31 monotonic-x points',studioExtensions:['brush','createRig','poseRig','solveIK2','camera2D','project','projectInstance','sortDepth'],rigExport:'rigid cutout symbols and sparse classic tweens; not native armatures',cameraExport:'2D world-symbol transforms and fixed layer depth; not native camera/3D',guide:'RIGGING_API.md'},
+  nativeExport:{librarySymbols:true,animatedGraphicTimelines:true,vectorMasks:true,customEase:true,cutoutRigs:true,multipleLayers:true,classicMotionTweens:true,sparseKeyframes:true,expandsTweenFrames:false,isolatedDrawingPrimitives:true,explicitFillStrokeSuppression:true,explicitStrokeShapeFill:true,reusesCompatibleInstanceKeys:true,exportAudit:true},
+  unsupported:['shape tweens','modern motion-object XML','per-property custom easing','independent movie-clip clocks','ActionScript','bitmap alpha masks','guide layers','native bone/IK rigs','dynamic reparenting','native camera/3D positioning','skin mesh deformation','textured brush painting','FLA parsing','non-PNG imports','gradients']
 };

@@ -54,14 +54,14 @@ For a full example, import `artwork/tweened-elephant.jsfl`, or choose **Tweened 
 - `timeline.addNewLayer(name, 'normal', addAbove)` inserts above the current layer by default, selects it, returns its index, and starts it with a blank frame spanning the current document duration. It does not reset `currentFrame`; select frame 0 before drawing new artwork.
 - `timeline.currentLayer = index` selects an existing layer.
 - `timeline.findLayerIndex(name)` returns all matching layer indices.
-- Layer properties: `name`, `visible`, `locked`, and `layerType` (`'normal'` only). Visibility affects preview and export. Locking is exported UI metadata; script edits are not blocked by it.
+- Layer properties: `name`, `visible`, `locked`, and `layerType` (`'normal'`, `'folder'`, `'mask'` or `'masked'`). Visibility affects preview and export. Locking is exported UI metadata; script edits are not blocked by it.
 - `timeline.insertFrames(count, allLayers, afterFrame)` inserts held frames after the given frame, shifting later keys. `allLayers` defaults to true. With false only the active layer changes. Layers ending before the document's last frame disappear after their own exposure ends.
 - `insertKeyframe(frame)` copies the currently exposed drawing on the active layer into an independent endpoint; `insertBlankKeyframe(frame)` starts empty. They extend that layer as needed, clear the selection, and do not move the playhead.
 - `currentFrame`, `frameCount`, `layers[index].frames`, frame `startFrame`, `duration`, and `elements` remain available. Select the target frame explicitly before editing. `selectAll()` selects objects on the active layer and current exposure.
 
 ## Library and instances
 
-`doc.convertToSymbol(type, name, registrationPoint)` replaces selected artwork on the active layer with one selected symbol instance. Names must be new and nonempty. Symbol types are `'graphic'`, `'movie clip'`, and `'button'`; this renderer previews their static artwork, including nested static symbol instances, not internal symbol timelines or button states.
+`doc.convertToSymbol(type, name, registrationPoint)` replaces selected artwork on the active layer with one selected symbol instance. Names must be new and nonempty. Symbol types are `'graphic'`, `'movie clip'`, and `'button'`; animated internal timelines are supported for synchronized graphic symbols. Independent movie-clip clocks and button states are not simulated. Read [RIGGING_API.md](RIGGING_API.md).
 
 Registration points: `'top left'`, `'top center'`, `'top right'`, `'center left'`, `'center'`, `'center right'`, `'bottom left'`, `'bottom center'`, `'bottom right'`.
 
@@ -107,7 +107,7 @@ Set properties on the **starting** frame:
 
 Position, scale, rotation and opacity interpolate. Names and symbol identity remain constant across a span. For a symbol swap, create a non-tweened keyframe or another layer.
 
-This is native **classic** tween authoring. Shape morphing, modern motion-object XML, custom ease curves, motion paths, internal animated symbol timelines, and full Adobe Animate DOM compatibility are not implemented. Unsupported calls should be replaced with supported APIs; do not fabricate preview behavior.
+This is native **classic** tween authoring. Shape morphing, modern motion-object XML, guide motion paths, and full Adobe Animate DOM compatibility are not implemented. Animated graphic timelines and all-property custom cubic easing are documented in RIGGING_API.md. Unsupported calls should be replaced with supported APIs; do not fabricate preview behavior.
 
 ## AI inspection and efficient export
 
@@ -117,7 +117,7 @@ Run `node agent.js capabilities` before scripting. `/api/capabilities` advertise
 
 `node agent.js export artwork-animate.jsfl` preserves symbols, layer order, visibility/locking, sparse keys, tween easing and rotation settings. Ovals and rectangles are exported as independent primitive objects with explicit fill/stroke suppression. Styles are reapplied for every shape because native authoring operations can change toolbar state. Object drawing mode is enabled during export and restored in a finally block. This prevents relying on merge drawing and cached styles to retain overlapping detail. No FLA binary is generated. Run the exported command in Animate and save as FLA; actual Animate execution and timing are not verified in this environment.
 
-Limits: 600 frames, 1–120 FPS, 32 normal layers, 256 symbols, 16 levels of symbol nesting, and 100,000 stored shapes/instances across keys and library definitions. The three-second script timeout and trusted-script requirement still apply.
+Limits: 600 frames, 1–120 FPS, 64 layers per timeline, 256 symbols, 16 levels of symbol nesting, and 100,000 stored shapes/instances across keys and library definitions. The three-second script timeout and trusted-script requirement still apply.
 
 
 ## Native drawing compatibility
@@ -138,3 +138,6 @@ For faces, define reusable open/closed eye graphics and mouth states, then switc
 The exporter explicitly sets solid `stroke.shapeFill` for visible strokes as well as stroke style/color/thickness. This prevents an inherited disabled stroke fill from hiding line-based expressions. It copies continuing single-instance endpoint keys without explicitly moving the playhead to every endpoint, omits unchanged instance property writes, and skips tween-property writes when the native value is already correct. It does not claim to suppress all native UI repainting. Animate's Output panel reports actual construction milliseconds after the command finishes.
 
 Adobe reference: [stroke.shapeFill](https://github.com/AdobeDocs/developers-animatesdk-docs/blob/master/Stroke_object/stroke17.md).
+
+
+Art and animation extensions in 1.4: see [ART_WORKFLOW.md](ART_WORKFLOW.md) and [RIGGING_API.md](RIGGING_API.md). Paths, PNGs, pressure-shaped outlines, folders, animated graphic timelines, masks, custom easing and cutout rigs are implemented. Camera/projection helpers compile to 2D composition. Native armatures, deforming meshes and native 3D/camera tracks remain unsupported.

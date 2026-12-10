@@ -6,3 +6,4 @@
 /* Long scripts scroll inside the editor rather than expanding the workspace. */
 .editor-panel{min-height:0}.editor-panel .code-area{flex:1 1 0;min-height:0;height:0}
 @media(max-width:740px){.editor-panel .code-area{flex:0 0 300px;min-height:300px;height:300px}}
+#layer-tree{font-size:10px;color:#637b59;margin-top:8px;max-height:150px;overflow:auto}#layer-tree summary{cursor:pointer}.layer-entry{margin:5px 0 5px 12px;padding-left:5px;border-left:1px solid #dbe3d5}#asset-list{font:11px/1.8 'IBM Plex Mono',monospace;margin:18px 0}#assets-dialog{width:min(650px,calc(100% - 24px))}

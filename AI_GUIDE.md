@@ -1,3 +1,7 @@
+Read [RIGGING_API.md](RIGGING_API.md) for animated symbol timelines, custom easing, masks, brush outlines, cutout rigs, two-bone IK, camera composition and depth projection. Studio helpers compile to standard native APIs; original extension source is not a native Animate command.
+
+Read [ART_WORKFLOW.md](ART_WORKFLOW.md) for detailed vector/image authoring and folders. Query the current capabilities; the runtime capability manifest is the source of truth for supported methods.
+
 # AI agent connection
 
 For efficient animation, read [ADVANCED_API.md](ADVANCED_API.md) first and run `node agent.js capabilities`. Prefer symbols, separate layers, and sparse classic tweens; frame-by-frame rebuilding is unnecessary for transform motion. See `artwork/tweened-elephant.jsfl`.
@@ -13,7 +17,7 @@ JSFL Studio provides one shared project per running server. An agent can read an
 4. Run `node agent.js write artwork.jsfl --revision N`, replacing N with the revision you read. A conflict requires reading again and reconciling the changes; do not blindly retry with a newer revision.
 5. Run `node agent.js status`. Wait until its revision matches the write response and status is `rendered` or `error`. With no browser open, the status stays `pending`.
 6. Run `node agent.js audit` after rendering. Address dense-layer advice rather than adding tweens only to one prop. Inspect `error` and `logs` to fix code, or `shapes`, `document`, and `timeline` to inspect the result. `node agent.js status --frame 12` inspects the shapes at zero-based frame 12. `node agent.js png preview.png --frame 12` saves the browser-rendered image for visual inspection.
-7. Run `node agent.js export artwork-animate.jsfl` to export the current successful result, including all animation keyframes, as native Animate drawing commands.
+7. Run `node agent.js export artwork-animate.jsfl` (or `.zip` for PNG assets) to export the current successful result, including all animation keyframes, as native Animate drawing commands.
 
 Manual browser edits are saved after a short pause. Auto render can be disabled; this still saves the code. A browser with an uncommitted local edit shows a conflict instead of accepting an incoming change. The user can choose **Use latest** or **Keep my edit**. Another browser can also render a shared revision.
 
@@ -70,9 +74,9 @@ Supported:
 - `selectAll()`, `selectNone()`, `deleteSelection()`, `moveSelectionBy({x,y})`
 - `fl.trace(message)`, `fl.outputPanel.clear()`, and `alert(message)` as console output
 
-`style:'none'` is accepted as a legacy preview alias, but use canonical `noFill` and `noStroke` names in new code. `getTimeline()` supports multiple normal layers, sparse keyframes and classic motion tweens. See `ADVANCED_API.md` for the current authoring API. For reliable results use finite coordinates, positive shape sizes, solid hex colors, and installed fonts.
+`style:'none'` is accepted as a legacy preview alias, but use canonical `noFill` and `noStroke` names in new code. `getTimeline()` supports multiple normal/folder/mask layers, sparse keyframes and classic motion tweens. See `ADVANCED_API.md` for the current authoring API. For reliable results use finite coordinates, positive shape sizes, solid hex colors, and installed fonts.
 
-A fresh worker runs each preview with a three-second timeout. Stage sizes are 1–8192 pixels in each dimension and there can be at most 50,000 shapes per frame / 100,000 shapes across all keyframes. Animations support up to 600 frames and 1–120 FPS. Only run trusted scripts: the worker prevents UI blocking but is not a security sandbox for hostile code. There is no support for full Animate DOM operations, internal animated symbol timelines, shape tweens, modern motion-object XML, ActionScript, arbitrary paths, gradients, image imports, filesystem calls, or loading FLA files.
+A fresh worker runs each preview with a three-second timeout. Stage sizes are 1–8192 pixels in each dimension and there can be at most 50,000 shapes per frame / 100,000 shapes across all keyframes. Animations support up to 600 frames and 1–120 FPS. Only run trusted scripts: the worker prevents UI blocking but is not a security sandbox for hostile code. There is no support for full Animate DOM operations, independent movie-clip clocks, shape tweens, modern motion-object XML, ActionScript, gradients, non-PNG image imports, filesystem calls, or loading FLA files.
 
 ## Animate export
 
@@ -116,7 +120,7 @@ timeline.currentFrame = 0;
 - `timeline.insertFrames(count, true, afterFrame)` adds held frames after an existing frame, shifting later keys. `afterFrame` defaults to the current frame. The allLayers flag determines whether to extend every layer or only the active layer.
 - `timeline.currentFrame` selects an existing frame for edits. Editing a held frame edits the drawing at its starting keyframe.
 - `timeline.frameCount` is read-only. `timeline.currentLayer` selects any existing layer.
-- `timeline.layers[0].frames` exposes `startFrame`, `duration`, and `elements` for each frame. Normal layers and classic motion tweens are supported as documented in `ADVANCED_API.md`; mask/guide/folder layers and other tween types are unsupported.
+- `timeline.layers[0].frames` exposes `startFrame`, `duration`, and `elements` for each frame. Normal layers and classic motion tweens are supported as documented in `ADVANCED_API.md`; animated vector masks are supported; guide layers and other tween types remain unsupported. Read RIGGING_API.md for exact limits.
 
 The preview automatically plays a successfully rendered animation. Pause, scrub, step, or disable Loop to inspect it. The FPS input persists a final `fl.getDocumentDOM().frameRate = N` assignment in the script, so AI feedback and Animate export use the same speed. Updating the script stops old playback and compiles a new scene; edits do not export stale frames.
 

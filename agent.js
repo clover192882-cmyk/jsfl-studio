@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { exportBundle, usedBitmapIds } from './bundle.js';
 import { analyzeExport } from './animation.js';
 import { exportAnimate } from './export.js';
 const args=process.argv.slice(2), command=args.shift();
@@ -15,6 +16,8 @@ try{
   if(!token)throw Error('Start the app first, or provide JSFL_API_TOKEN and JSFL_URL for another instance.');
   if(command==='capabilities')console.log(JSON.stringify(await (await api('/api/capabilities')).json(),null,2));
   else if(command==='audit'){const scene=await (await api('/api/preview')).json();if(scene.status!=='rendered')throw Error('Render the current script before auditing its export.');console.log(JSON.stringify({...analyzeExport(scene),revision:scene.revision},null,2));}
+  else if(command==='assets')console.log(JSON.stringify(await(await api('/api/assets')).json(),null,2));
+  else if(command==='asset'){if(!args[0]||!args[1])throw Error('Usage: node agent.js asset ID image.png');const bytes=await readFile(args[1]);console.log(JSON.stringify(await(await api('/api/assets/'+encodeURIComponent(args[0]),{method:'PUT',body:bytes})).json()));}
   else if(command==='read')console.log(JSON.stringify(await (await api('/api/project')).json(),null,2));
   else if(command==='write'){
     if(!args[0]||expected===undefined||!/^\d+$/.test(expected))throw Error('Usage: node agent.js write artwork.jsfl --revision N (use the revision returned by read)');
@@ -29,6 +32,6 @@ try{
     if(!args[0])throw Error('Usage: node agent.js export artwork-animate.jsfl');
     const scene=await (await api('/api/preview')).json();const project=await (await api('/api/project')).json();
     if(scene.status!=='rendered'||scene.revision!==project.revision)throw Error('The current revision has no successful preview. Keep the browser open and inspect status.');
-    await writeFile(args[0],exportAnimate(scene));console.log(`Saved editable Animate JSFL for revision ${scene.revision} to ${args[0]}`);
-  }else throw Error('Commands: capabilities | audit | read | write file.jsfl --revision N | status [--frame N] | png output.png [--frame N] | export output.jsfl. Optional: --url URL.');
+    if(usedBitmapIds(scene).length){if(!args[0].endsWith('.zip'))throw Error('Use a .zip output filename for artwork with PNG assets.');const assets={};for(const id of usedBitmapIds(scene))assets[id]=new Uint8Array(await(await api('/api/assets/'+id)).arrayBuffer());await writeFile(args[0],exportBundle(scene,assets));}else await writeFile(args[0],exportAnimate(scene));console.log(`Saved editable Animate JSFL for revision ${scene.revision} to ${args[0]}`);
+  }else throw Error('Commands: capabilities | assets | asset ID image.png | audit | read | write file.jsfl --revision N | status [--frame N] | png output.png [--frame N] | export output.jsfl. Optional: --url URL.');
 }catch(error){console.error(error.message);process.exitCode=1;}

@@ -1,38 +1,44 @@
 export function frameCount(scene){return scene?.timeline?.frameCount??1;}
 export function sceneLayers(scene){return scene?.timeline?.layers??[{name:'Layer 1',visible:true,locked:false,layerType:'normal',frameCount:frameCount(scene),keyframes:scene?.timeline?.keyframes??[{index:0,duration:1,shapes:scene.shapes}]}];}
-export function keyframes(scene){return sceneLayers(scene).flatMap(layer=>layer.keyframes);}
-export function tweenProgress(t,easing=0){const amount=Math.min(100,Math.max(-100,easing))/100;return amount<0?t+(t*t-t)*-amount:t+((1-(1-t)*(1-t))-t)*amount;}
+export function allLayers(scene){return [...sceneLayers(scene),...(scene.library??[]).flatMap(s=>s.timeline?.layers??[])];}
+export function keyframes(scene){return allLayers(scene).flatMap(layer=>layer.keyframes);}
+export function tweenProgress(t,easing=0,curve){if(curve){let segment=0;while(segment+3<curve.length-1&&curve[segment+3].x<t)segment+=3;const p=curve.slice(segment,segment+4);const value=(u,axis)=>(1-u)**3*p[0][axis]+3*(1-u)**2*u*p[1][axis]+3*(1-u)*u*u*p[2][axis]+u**3*p[3][axis];let low=0,high=1;for(let i=0;i<40;i++){const mid=(low+high)/2;if(value(mid,'x')<t)low=mid;else high=mid;}return value((low+high)/2,'y');}const amount=Math.min(100,Math.max(-100,easing))/100;return amount<0?t+(t*t-t)*-amount:t+((1-(1-t)*(1-t))-t)*amount;}
 function rotationAt(a,b,t,key){let delta=b-a;const mode=key.motionTweenRotate??'auto',turns=key.motionTweenRotateTimes??0;if(mode==='none')return a;if(mode==='auto'){delta=((delta+180)%360+360)%360-180;if(delta===-180)delta=180;}else if(mode==='clockwise')delta=((delta%360)+360)%360+turns*360;else if(mode==='counter-clockwise')delta=-(((-delta%360)+360)%360)-turns*360;return a+delta*t;}
 export function frameShapes(scene,frame=0){
   if(!Number.isInteger(frame)||frame<0||frame>=frameCount(scene))throw Error(`Frame must be an integer from 0 to ${frameCount(scene)-1}.`);
-  const output=[];
-  for(const layer of [...sceneLayers(scene)].reverse()){
-    if(layer.visible===false||frame>=layer.frameCount)continue;
+  const output=[],byLayer=new Map(),layers=sceneLayers(scene);
+  for(const layer of [...layers].reverse()){
+    let ancestor=layer.parentIndex,hidden=layer.visible===false;const visited=new Set();while(ancestor!==undefined){if(visited.has(ancestor))throw Error('Folder cycle.');visited.add(ancestor);const parent=sceneLayers(scene)[ancestor];if(!parent)throw Error('Missing folder.');hidden=hidden||parent.visible===false;ancestor=parent.parentIndex;}if(hidden||layer.layerType==='folder'||frame>=layer.frameCount)continue;
+    const sampled=[];
     let i=0;while(i+1<layer.keyframes.length&&layer.keyframes[i+1].index<=frame)i++;
     const key=layer.keyframes[i],next=layer.keyframes[i+1];
     if(key.tweenType==='motion'&&next&&frame>key.index){
-      const a=key.shapes[0],b=next.shapes[0],t=tweenProgress((frame-key.index)/(next.index-key.index),key.tweenEasing),shape={...a};
+      const a=key.shapes[0],b=next.shapes[0],t=tweenProgress((frame-key.index)/(next.index-key.index),key.tweenEasing,key.customEase),shape={...a};
       for(const property of ['x','y','colorAlphaPercent',...(key.motionTweenScale===false?[]:['scaleX','scaleY'])])shape[property]=a[property]+(b[property]-a[property])*t;
-      shape.rotation=rotationAt(a.rotation,b.rotation,t,key);output.push(shape);
-    }else output.push(...key.shapes);
+      shape.rotation=rotationAt(a.rotation,b.rotation,t,key);sampled.push(shape);
+    }else sampled.push(...key.shapes.map(s=>({...s})));
+    for(const shape of sampled)if(shape.type==='instance'&&(scene.library??[]).find(s=>s.name===shape.symbol)?.timeline)shape.localFrame=frame-key.index;byLayer.set(layers.indexOf(layer),sampled);
   }
+  for(let i=layers.length-1;i>=0;i--){const layer=layers[i],shapes=byLayer.get(i);if(!shapes||layer.layerType==='mask')continue;let parent=layer.parentIndex;while(parent!==undefined&&layers[parent].layerType!=='mask')parent=layers[parent].parentIndex;if(parent!==undefined){const last=output.at(-1);if(last?.type==='clip'&&last.maskIndex===parent)last.shapes.push(...shapes);else output.push({type:'clip',maskIndex:parent,mask:byLayer.get(parent)??[],shapes});}else output.push(...shapes);}
   return output;
 }
-export function sceneStats(scene){const layers=sceneLayers(scene),keys=keyframes(scene);return {frameCount:frameCount(scene),layers:layers.length,keyframes:keys.length,tweens:keys.filter(k=>k.tweenType==='motion').length,symbols:scene.library?.length??0,storedObjects:keys.reduce((n,k)=>n+k.shapes.length,0)+(scene.library??[]).reduce((n,s)=>n+s.shapes.length,0)};}
+export function sceneStats(scene){const layers=allLayers(scene),keys=keyframes(scene);return {frameCount:frameCount(scene),layers:layers.length,keyframes:keys.length,tweens:keys.filter(k=>k.tweenType==='motion').length,symbols:scene.library?.length??0,storedObjects:keys.reduce((n,k)=>n+k.shapes.length,0)+(scene.library??[]).filter(s=>!s.timeline).reduce((n,s)=>n+s.shapes.length,0)};}
 export function validateScene(scene){
   const count=frameCount(scene),layers=sceneLayers(scene),library=scene.library??[];let total=0;
-  if(!Number.isInteger(count)||count<1||count>600||!Array.isArray(layers)||layers.length<1||layers.length>32)throw Error('Invalid timeline. Expected 1–600 frames and 1–32 layers.');
+  if(!Number.isInteger(count)||count<1||count>600||!Array.isArray(layers)||layers.length<1||layers.length>64)throw Error('Invalid timeline. Expected 1–600 frames and 1–64 layers.');
   if(!Array.isArray(library)||library.length>256)throw Error('A scene supports at most 256 symbols.');
   const names=new Map();for(const item of library){if(typeof item.name!=='string'||!item.name||names.has(item.name)||!Array.isArray(item.shapes))throw Error('Invalid or duplicate library symbol.');names.set(item.name,item);}
-  function shapes(list){if(!Array.isArray(list)||list.length>50000)throw Error('Invalid shape count.');total+=list.length;for(const shape of list)if(shape.type==='instance'){if(!names.has(shape.symbol))throw Error('Unknown library symbol: '+shape.symbol);for(const property of ['x','y','scaleX','scaleY','rotation','colorAlphaPercent'])if(!Number.isFinite(shape[property]))throw Error('Invalid instance transform.');if(shape.colorAlphaPercent<0||shape.colorAlphaPercent>100)throw Error('Invalid instance opacity.');}}
+  function shapes(list){if(!Array.isArray(list)||list.length>50000)throw Error('Invalid shape count.');total+=list.length;for(const shape of list){if(shape.type==='path'){const lengths={M:3,L:3,Q:5,C:7,Z:1};if(!Array.isArray(shape.commands)||!shape.commands.length||shape.commands.length>10000||shape.commands[0][0]!=='M'||shape.commands.some(c=>!Array.isArray(c)||c.length!==lengths[c[0]]||c.slice(1).some(n=>!Number.isFinite(n))))throw Error('Invalid vector path.');}if(shape.type==='bitmap'){if(!(scene.assets??[]).some(a=>a.id===shape.asset)||['left','top','right','bottom'].some(p=>!Number.isFinite(shape[p]))||shape.right<=shape.left||shape.bottom<=shape.top)throw Error('Invalid bitmap asset or bounds.');}if(shape.type==='instance'){if(!names.has(shape.symbol))throw Error('Unknown library symbol: '+shape.symbol);for(const property of ['x','y','scaleX','scaleY','rotation','colorAlphaPercent'])if(!Number.isFinite(shape[property]))throw Error('Invalid instance transform.');if(!Number.isInteger(shape.firstFrame??0)||(shape.firstFrame??0)<0||!['loop','play once','single frame'].includes(shape.loop??'loop'))throw Error('Invalid symbol playback.');if(shape.colorAlphaPercent<0||shape.colorAlphaPercent>100)throw Error('Invalid instance opacity.');}}}
   for(const item of library){shapes(item.shapes);for(const p of ['left','top','right','bottom'])if(!Number.isFinite(item.bounds?.[p]))throw Error('Invalid symbol bounds.');}
-  const visiting=new Set(),depths=new Map();function visit(name){if(visiting.has(name))throw Error('Cyclic symbol nesting.');if(depths.has(name))return depths.get(name);visiting.add(name);let depth=1;for(const s of names.get(name).shapes)if(s.type==='instance')depth=Math.max(depth,1+visit(s.symbol));if(depth>16)throw Error('Symbol nesting is limited to 16 levels.');visiting.delete(name);depths.set(name,depth);return depth;}for(const name of names.keys())visit(name);
-  for(const layer of layers){const frames=layer.keyframes;let previous=-1;if(!Number.isInteger(layer.frameCount)||layer.frameCount<1||layer.frameCount>count||!Array.isArray(frames)||!frames.length||frames[0].index!==0)throw Error('Invalid timeline keyframes.');
-    for(let i=0;i<frames.length;i++){const key=frames[i],next=frames[i+1];if(!Number.isInteger(key.index)||key.index<=previous||key.index>=layer.frameCount||key.duration!==(next?.index??layer.frameCount)-key.index)throw Error('Invalid keyframe order or duration.');shapes(key.shapes);previous=key.index;
+  const visiting=new Set(),depths=new Map();function visit(name){if(visiting.has(name))throw Error('Cyclic symbol nesting.');if(depths.has(name))return depths.get(name);visiting.add(name);let depth=1;for(const s of [...names.get(name).shapes,...(names.get(name).timeline?.layers??[]).flatMap(l=>l.keyframes.flatMap(k=>k.shapes))])if(s.type==='instance')depth=Math.max(depth,1+visit(s.symbol));if(depth>16)throw Error('Symbol nesting is limited to 16 levels.');visiting.delete(name);depths.set(name,depth);return depth;}for(const name of names.keys())visit(name);
+  validateLayerHierarchy(layers);
+  for(const [li,layer] of layers.entries()){if(layer.layerType==='masked'&&(layer.parentIndex===undefined||layers[layer.parentIndex]?.layerType!=='mask'))throw Error('A masked layer needs a direct mask parent.');if(!['normal','folder','mask','masked',undefined].includes(layer.layerType))throw Error('Unsupported layer type.');let parent=layer.parentIndex;const seen=new Set([li]);while(parent!==undefined){if(!Number.isInteger(parent)||!layers[parent]||!['folder','mask'].includes(layers[parent].layerType)||seen.has(parent))throw Error('Invalid folder hierarchy.');seen.add(parent);parent=layers[parent].parentIndex;}const frames=layer.keyframes;let previous=-1;if(!Number.isInteger(layer.frameCount)||layer.frameCount<1||layer.frameCount>count||!Array.isArray(frames)||!frames.length||frames[0].index!==0)throw Error('Invalid timeline keyframes.');
+    for(let i=0;i<frames.length;i++){const key=frames[i],next=frames[i+1];if(!Number.isInteger(key.index)||key.index<=previous||key.index>=layer.frameCount||key.duration!==(next?.index??layer.frameCount)-key.index)throw Error('Invalid keyframe order or duration.');shapes(key.shapes);if(layer.layerType==='folder'&&key.shapes.length)throw Error('Folder layers cannot contain artwork.');if(layer.layerType==='mask'){const seen=new Set();function maskTypes(list){for(const s of list){if(s.type==='bitmap')throw Error('Masks support vector fills, not bitmap alpha masks.');if(s.type==='instance'&&!seen.has(s.symbol)){seen.add(s.symbol);const item=names.get(s.symbol);maskTypes(item.shapes);for(const l of item.timeline?.layers??[])for(const k of l.keyframes)maskTypes(k.shapes);}}}maskTypes(key.shapes);}previous=key.index;if(key.customEase)validateEaseCurve(key.customEase);
       if(key.tweenType&& !['none','motion'].includes(key.tweenType))throw Error('Unsupported tween type.');
       if(key.tweenType==='motion'){if(!next||key.shapes.length!==1||next.shapes.length!==1||key.shapes[0].type!=='instance'||key.shapes[0].symbol!==next.shapes[0].symbol)throw Error('A tween needs matching symbol instances on its own layer.');if(!Number.isFinite(key.tweenEasing)||key.tweenEasing < -100||key.tweenEasing>100)throw Error('Invalid tween easing.');if(!['auto','none','clockwise','counter-clockwise'].includes(key.motionTweenRotate??'auto')||!Number.isInteger(key.motionTweenRotateTimes??0)||(key.motionTweenRotateTimes??0)<0||(key.motionTweenRotateTimes??0)>100)throw Error('Invalid tween rotation.');}
     }
   }
+  for(const item of library)if(item.timeline){validateScene({...scene,timeline:item.timeline,library:library.map(s=>{const {timeline,...rest}=s;return rest;})});total+=item.timeline.layers.reduce((n,l)=>n+l.keyframes.reduce((m,k)=>m+k.shapes.length,0),0);}
   if(total>100000)throw Error('A scene supports at most 100,000 stored objects.');
   if(!scene.document||!Number.isFinite(scene.document.frameRate)||scene.document.frameRate<1||scene.document.frameRate>120)throw Error('Frame rate must be between 1 and 120 FPS.');
 }
@@ -40,12 +46,17 @@ export function validateScene(scene){
 // Stable symbol order allows Animate to copy an endpoint instead of replacing it.
 export function canReuseInstances(previous,current){return !!previous&&current.shapes.length===1&&previous.shapes.length===1&&current.shapes.every((shape,i)=>shape.type==='instance'&&previous.shapes[i].type==='instance'&&shape.symbol===previous.shapes[i].symbol);}
 export function analyzeExport(scene){
-  const layers=sceneLayers(scene);let drawingCalls=0,instancePlacements=0,copiedInstanceKeys=0;
+  const layers=allLayers(scene);let drawingCalls=0,instancePlacements=0,copiedInstanceKeys=0;
   function count(shapes){for(const shape of shapes)if(shape.type==='instance')instancePlacements++;else drawingCalls++;}
-  for(const item of scene.library??[])count(item.shapes);
+  for(const item of scene.library??[])if(!item.timeline)count(item.shapes);
   const denseLayers=[];
   for(const layer of layers){let previous=null,rawKeys=0;for(const key of layer.keyframes){if(canReuseInstances(previous,key))copiedInstanceKeys++;else count(key.shapes);if(key.shapes.some(s=>s.type!=='instance'))rawKeys++;previous=key;}
     if(rawKeys>=24&&rawKeys>=layer.frameCount*.5)denseLayers.push({name:layer.name,rawKeyframes:rawKeys,frames:layer.frameCount});
   }
   return {drawingCalls,instancePlacements,copiedInstanceKeys,denseLayers,recommendations:denseLayers.map(l=>`Layer "${l.name}" redraws artwork on ${l.rawKeyframes} of ${l.frames} frames. Draw reusable body/face/effect assets once and tween their instances; use held expression keys for blinks and mouth changes.`)};
 }
+
+export function validateEaseCurve(points){if(!Array.isArray(points)||points.length<4||points.length>31||(points.length-1)%3||points.some((p,i)=>!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<0||p.x>1||Math.abs(p.y)>10||i&&p.x<points[i-1].x)||points[0].x!==0||points[0].y!==0||points.at(-1).x!==1||points.at(-1).y!==1)throw Error('Invalid custom ease curve.');}
+export function symbolFrameShapes(scene,instance){const symbol=scene.library.find(s=>s.name===instance.symbol);if(!symbol)throw Error('Unknown symbol: '+instance.symbol);if(!symbol.timeline)return symbol.shapes;const count=symbol.timeline.frameCount,raw=(instance.firstFrame??0)+(instance.loop==='single frame'?0:instance.localFrame??0),at=instance.loop==='single frame'||instance.loop==='play once'?Math.min(count-1,raw):raw%count;return frameShapes({...scene,timeline:symbol.timeline},at);}
+
+export function validateLayerHierarchy(layers){for(let i=0;i<layers.length;i++){const parent=layers[i].parentIndex;if(parent!==undefined&&(!Number.isInteger(parent)||parent<0||parent>=i||!['folder','mask'].includes(layers[parent]?.layerType)))throw Error('Put each folder or mask above its children.');if(layers[parent]?.layerType==='mask'&&layers[i].layerType!=='masked')throw Error('Mask children must be masked content layers.');if(layers[i].layerType==='masked'&&layers[parent]?.layerType!=='mask')throw Error('A masked layer needs a mask parent.');}for(let i=0;i<layers.length;i++){let ended=false;for(let j=i+1;j<layers.length;j++){let p=layers[j].parentIndex;while(p!==undefined&&p!==i)p=layers[p].parentIndex;const child=p===i;if(child&&ended)throw Error('Keep folder and mask children together below their parent.');if(!child)ended=true;}}}
