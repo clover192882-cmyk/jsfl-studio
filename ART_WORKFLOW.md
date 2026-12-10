@@ -2,13 +2,25 @@
 
 The renderer is not an art-generation model. Better APIs allow detailed work; they do not guarantee character likeness. Do not silently substitute an unrelated blob or generic face for a named character.
 
+## Default: draw reusable vector characters
+
+Use editable vector artwork as the default for characters, particularly when the shot needs a turn, a new pose, facial acting or repeated animation. Use cubic/quadratic pen contours for the silhouette and designed shapes; use `fl.studio.brush` for tapered ink, hair strands, fur and fold accents. Build the actual design from a reference. Do not replace a recognizable character with a collection of generic ellipses, and do not assume the existence of drawing APIs guarantees an accurate drawing.
+
+Start with a small design sheet: front, three-quarter, side and back. Draw each needed view once, store it in a named graphic symbol and reuse it. Separate hair behind the face, face/expressions, front hair, clothing, hands and accessories so their overlap can change between views. Use folders for organization and nested symbols for inherited movement. A new view can need new contours and a different front/back order; rotating or mirroring one flat front image cannot reveal a side or a back.
+
+A turnaround uses authored angle drawings or a suitable rig with view-specific artwork. Use held symbol swaps for designed views, sparse classic tweens for position/scale/rotation, and selective extra breakdown drawings where the turn needs them. The current renderer does not infer hidden surfaces, perform true 3D rotation or morph incompatible vector paths automatically. A five-view turn is a limited pose sequence, not a continuous 3D model. Inspect every angle and in-between before claiming the turn is smooth or the likeness is correct.
+
+Image generation has latency and cost. Do not call it for every frame, pose or angle. Use existing references and draw reusable artwork first. Images remain useful for backgrounds, textures, reference sheets and deliberately chosen cutout animation. A single character image is appropriate only when that approach suits the shot or the user chooses it. See [CHARACTER_DRAWING.md](CHARACTER_DRAWING.md) for the full workflow and pose-switching example.
+
 ## Reference and image workflow
 
-1. Read the user's requested character, form, outfit, setting, mood and action. For a recognizable character such as Rimuru Tempest, obtain a usable reference or use a reference the user supplies. Identify silhouette, hair, eye color, clothing and proportions before animating. Do not claim a reference was inspected if it was not.
-2. If the agent has an image-generation tool, use it for a design sheet, background, texture, or transparent character parts when appropriate. Keep the requested identity consistent. If no such tool is available, say so and request an image/reference instead of pretending that the renderer generates images.
-3. Inspect the design visually before spending time animating it. Compare the result against the reference, including silhouette and identifying details. Keep reference-only layers distinct from final artwork. Do not use a reference image merely as decoration while claiming the character design matches it.
-4. Upload PNG files via **Image assets**, or with `node agent.js asset rimuru_head /path/to/head.png`. List registered assets with `node agent.js assets`.
-5. Use the image as a scene asset. This supports backgrounds, detailed painted characters, textures already composited into parts, and reusable cutout pieces. The renderer does not automatically segment a flat image into a rig or turn it into editable vector artwork.
+1. Read the requested character, form, outfit, setting, mood and action. Identify silhouette, hair, eyes, clothing and proportions from a usable reference before animating. Do not claim a reference was inspected if it was not.
+2. Plan the views, expressions, joints and overlaps the shot needs. Draw these as reusable vectors using paths and brush outlines. Compare the design and each new angle against the reference before polishing motion.
+3. Use images when they help the shot: a painted environment, texture, reference, or an intentional cutout piece. Use an external image-generation tool only when useful and authorized by the task, not as a prerequisite for character animation. No model is bundled.
+4. Upload needed PNGs via **Image assets**, or with `node agent.js asset forest /path/to/forest.png`. List registered assets with `node agent.js assets`. Keep reference-only layers distinct from final artwork.
+5. The renderer does not automatically segment a flat image into a rig, reveal hidden views, or turn raster artwork into editable vector geometry.
+
+The following is an optional image-part workflow, not the default character authoring method:
 
 ```js
 var doc = fl.getDocumentDOM();

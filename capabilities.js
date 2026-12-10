@@ -1,6 +1,8 @@
 export const capabilities={
   apiVersion:3,
   agentWorkflow:['capabilities','assets','asset ID image.png','read','write --revision N','status','audit','png --frame N','export'],
+  preferredCharacterArt:'Default to editable vector character art using designed Bezier contours and pressure-shaped brush strokes. Reuse named component and view symbols; use images for references, backgrounds, textures or intentional cutouts. Do not generate a new image for every pose/frame. Read CHARACTER_DRAWING.md.',
+  turnaround:'Author front, three-quarter, profile and back views and required breakdowns; use held symbol swaps and view-specific rigs. Flat image rotation/mirroring cannot reveal hidden surfaces. No automatic 3D turn or path morphing.',
   preferredAnimation:'Draw each asset once, convert it to a symbol, place one instance on each tween layer, and use sparse endpoint keys with classic motion tweens. Preserve native structure on export.',
   limits:{frames:600,fps:[1,120],layers:64,symbols:256,symbolDepth:16,storedObjects:100000},
   document:['getTimeline','exitEditMode','getCustomFill','setCustomFill','getCustomStroke','setCustomStroke','addNewRectangle','addNewOval','addNewPrimitiveRectangle','addNewPrimitiveOval','addNewLine','addNewText','setTextString','setElementTextAttr','selectAll','selectNone','deleteSelection','moveSelectionBy','convertToSymbol','addItem','scaleSelection','rotateSelection','setElementProperty','getSelectionRect','addBitmap'],

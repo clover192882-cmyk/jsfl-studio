@@ -1,3 +1,5 @@
+Read [CHARACTER_DRAWING.md](CHARACTER_DRAWING.md): characters default to reusable vector art and authored angle views, with optional images for references, textures, backgrounds or chosen cutouts. Do not use image generation for every pose/frame. A 2D rotation is not a turnaround.
+
 Read [RIGGING_API.md](RIGGING_API.md) for animated symbol timelines, custom easing, masks, brush outlines, cutout rigs, two-bone IK, camera composition and depth projection. Studio helpers compile to standard native APIs; original extension source is not a native Animate command.
 
 Read [ART_WORKFLOW.md](ART_WORKFLOW.md) for detailed vector/image authoring and folders. Query the current capabilities; the runtime capability manifest is the source of truth for supported methods.
