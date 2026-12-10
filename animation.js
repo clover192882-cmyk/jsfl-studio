@@ -36,3 +36,16 @@ export function validateScene(scene){
   if(total>100000)throw Error('A scene supports at most 100,000 stored objects.');
   if(!scene.document||!Number.isFinite(scene.document.frameRate)||scene.document.frameRate<1||scene.document.frameRate>120)throw Error('Frame rate must be between 1 and 120 FPS.');
 }
+
+// Stable symbol order allows Animate to copy an endpoint instead of replacing it.
+export function canReuseInstances(previous,current){return !!previous&&current.shapes.length===1&&previous.shapes.length===1&&current.shapes.every((shape,i)=>shape.type==='instance'&&previous.shapes[i].type==='instance'&&shape.symbol===previous.shapes[i].symbol);}
+export function analyzeExport(scene){
+  const layers=sceneLayers(scene);let drawingCalls=0,instancePlacements=0,copiedInstanceKeys=0;
+  function count(shapes){for(const shape of shapes)if(shape.type==='instance')instancePlacements++;else drawingCalls++;}
+  for(const item of scene.library??[])count(item.shapes);
+  const denseLayers=[];
+  for(const layer of layers){let previous=null,rawKeys=0;for(const key of layer.keyframes){if(canReuseInstances(previous,key))copiedInstanceKeys++;else count(key.shapes);if(key.shapes.some(s=>s.type!=='instance'))rawKeys++;previous=key;}
+    if(rawKeys>=24&&rawKeys>=layer.frameCount*.5)denseLayers.push({name:layer.name,rawKeyframes:rawKeys,frames:layer.frameCount});
+  }
+  return {drawingCalls,instancePlacements,copiedInstanceKeys,denseLayers,recommendations:denseLayers.map(l=>`Layer "${l.name}" redraws artwork on ${l.rawKeyframes} of ${l.frames} frames. Draw reusable body/face/effect assets once and tween their instances; use held expression keys for blinks and mouth changes.`)};
+}

@@ -1,27 +1,32 @@
-import { frameCount, sceneLayers, validateScene } from './animation.js';
+import { frameCount, sceneLayers, validateScene, canReuseInstances } from './animation.js';
 // Emit sparse native Animate structure: library artwork once, then instances and tweens.
 export function exportAnimate(scene){
   if(!scene?.document||!Array.isArray(scene.shapes))throw Error('Render a script before exporting.');
   validateScene(scene);
   const q=value=>JSON.stringify(value).replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
   const d=scene.document,count=frameCount(scene),layers=sceneLayers(scene);
-  const lines=['// JSFL Studio: symbols, layers, sparse keyframes and native classic tweens.', '// Run with Commands > Run Command in Adobe Animate, then save as FLA.', '(function () {','var doc = fl.createDocument();','if (!doc) throw new Error("Could not create an Animate document.");',`doc.width = ${q(d.width)};`,`doc.height = ${q(d.height)};`,`doc.backgroundColor = ${q(d.backgroundColor)};`,`doc.frameRate = ${q(d.frameRate)};`,'var timeline = doc.getTimeline();',
+  const lines=['// JSFL Studio: symbols, layers, sparse keyframes and native classic tweens.', '// Run with Commands > Run Command in Adobe Animate, then save as FLA.', '(function () {','var doc = fl.createDocument();','if (!doc) throw new Error("Could not create an Animate document.");',`doc.width = ${q(d.width)};`,`doc.height = ${q(d.height)};`,`doc.backgroundColor = ${q(d.backgroundColor)};`,`doc.frameRate = ${q(d.frameRate)};`,'var timeline = doc.getTimeline();','var importStarted = (new Date()).getTime();',
     'var previousObjectDrawingMode = fl.objectDrawingMode;',
     'function style(fs, fc, ss, sc, sw) {',
     '  doc.selectNone();',
     '  var stroke = doc.getCustomStroke("toolbar");',
-    '  stroke.style = ss; if (sc) stroke.color = sc; stroke.thickness = sw; doc.setCustomStroke(stroke);',
+    '  stroke.style = ss; if (sc) stroke.color = sc; stroke.thickness = sw;',
+    '  if (ss !== "noStroke") { var strokeFill = stroke.shapeFill || doc.getCustomFill("toolbar"); strokeFill.style = "solid"; strokeFill.color = sc || stroke.color; stroke.shapeFill = strokeFill; }',
+    '  doc.setCustomStroke(stroke);',
     '  var fill = doc.getCustomFill("toolbar");',
     '  fill.style = fs; if (fc) fill.color = fc; doc.setCustomFill(fill);',
     '}',
     'try {',
     'fl.objectDrawingMode = true;'];
+  function updateInstance(shape,previous){
+    for(const property of ['scaleX','scaleY','rotation','x','y'])if(!previous||shape[property]!==previous[property])lines.push(`instance.${property} = ${q(shape[property])};`);
+    if((!previous&&shape.colorAlphaPercent!==100)||(previous&&shape.colorAlphaPercent!==previous.colorAlphaPercent))lines.push('instance.colorMode = "alpha";',`instance.colorAlphaPercent = ${q(shape.colorAlphaPercent)};`);
+    if((!previous&&shape.name)||(previous&&shape.name!==previous.name))lines.push(`instance.name = ${q(shape.name||'')};`);
+  }
   function draw(shapes){for(const shape of shapes){
-    lines.push('doc.selectNone();');
     if(shape.type==='instance'){
-      lines.push(`doc.addItem({x:0,y:0}, doc.library.items[doc.library.findItemIndex(${q(shape.symbol)})]);`,'var instance = doc.selection[0];');
-      for(const property of ['scaleX','scaleY','rotation','x','y'])lines.push(`instance.${property} = ${q(shape[property])};`);
-      lines.push('instance.colorMode = "alpha";',`instance.colorAlphaPercent = ${q(shape.colorAlphaPercent)};`,`instance.name = ${q(shape.name||'')};`);continue;
+      lines.push('doc.selectNone();',`doc.addItem({x:0,y:0}, doc.library.items[doc.library.findItemIndex(${q(shape.symbol)})]);`,'var instance = doc.selection[0];');
+      updateInstance(shape);continue;
     }
     lines.push(`style(${q(['none','noFill'].includes(shape.fill.style)?'noFill':'solid')}, ${q(shape.fill.color??null)}, ${q(['none','noStroke'].includes(shape.stroke.style)?'noStroke':'solid')}, ${q(shape.stroke.color??null)}, ${q(shape.stroke.thickness||1)});`);
     const bounds={left:shape.left,top:shape.top,right:shape.right,bottom:shape.bottom};
@@ -38,10 +43,22 @@ export function exportAnimate(scene){
   for(let layerIndex=layers.length-1;layerIndex>=0;layerIndex--){const layer=layers[layerIndex];
     if(layerIndex<layers.length-1)lines.push(`timeline.addNewLayer(${q(layer.name)}, "normal", true);`);
     lines.push('timeline.currentLayer = 0;',`timeline.layers[0].name = ${q(layer.name)};`);
-    for(const key of layer.keyframes){if(key.index>0)lines.push(`timeline.insertBlankKeyframe(${key.index});`);lines.push(`timeline.currentFrame = ${key.index};`);draw(key.shapes);}
+    let previous=null;
+    for(const key of layer.keyframes){
+      const reuse=canReuseInstances(previous,key);
+      if(key.index>0)lines.push(reuse?`timeline.insertKeyframe(${key.index});`:`timeline.insertBlankKeyframe(${key.index});`);
+      if(reuse){
+        lines.push('if (doc.selection.length) doc.selectNone();');
+        for(let i=0;i<key.shapes.length;i++){
+          lines.push(`var instance = timeline.layers[0].frames[${key.index}].elements[${i}];`);
+          updateInstance(key.shapes[i],previous.shapes[i]);
+        }
+      }else{lines.push(`timeline.currentFrame = ${key.index};`);draw(key.shapes);}
+      previous=key;
+    }
     if(layer.frameCount<count)lines.push(`timeline.insertBlankKeyframe(${layer.frameCount});`);
-    for(let i=0;i<layer.keyframes.length;i++){const key=layer.keyframes[i];if(key.tweenType==='motion'){lines.push(`timeline.createMotionTween(${key.index}, ${layer.keyframes[i+1].index});`);for(const property of ['tweenEasing','motionTweenRotate','motionTweenRotateTimes','motionTweenScale'])lines.push(`timeline.layers[0].frames[${key.index}].${property} = ${q(key[property]??({tweenEasing:0,motionTweenRotate:'auto',motionTweenRotateTimes:0,motionTweenScale:true})[property])};`);}}
+    for(let i=0;i<layer.keyframes.length;i++){const key=layer.keyframes[i];if(key.tweenType==='motion'){lines.push(`timeline.createMotionTween(${key.index}, ${layer.keyframes[i+1].index});`,`var tweenFrame = timeline.layers[0].frames[${key.index}];`);for(const property of ['tweenEasing','motionTweenRotate','motionTweenRotateTimes','motionTweenScale']){const value=q(key[property]??({tweenEasing:0,motionTweenRotate:'auto',motionTweenRotateTimes:0,motionTweenScale:true})[property]);lines.push(`if (tweenFrame.${property} !== ${value}) tweenFrame.${property} = ${value};`);}}}
     lines.push(`timeline.layers[0].visible = ${q(layer.visible!==false)};`,`timeline.layers[0].locked = ${q(!!layer.locked)};`);
   }
-  lines.push('timeline.currentFrame = 0;','timeline.currentLayer = 0;','doc.selectNone();','fl.trace("JSFL Studio: native artwork and animation created. Save as FLA.");','} finally {','fl.objectDrawingMode = previousObjectDrawingMode;','}','})();','');return lines.join('\n');
+  lines.push('timeline.currentFrame = 0;','timeline.currentLayer = 0;','doc.selectNone();','fl.trace("JSFL Studio: native artwork and animation created in " + ((new Date()).getTime() - importStarted) + " ms. Save as FLA.");','} finally {','fl.objectDrawingMode = previousObjectDrawingMode;','}','})();','');return lines.join('\n');
 }

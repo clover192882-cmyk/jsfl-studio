@@ -35,7 +35,7 @@ self.onmessage = ({data}) => {
   function selectInstances(action){if(doc.selection.some(s=>s.type!=='instance'))throw Error('Convert the selection to a symbol before transforming it.');doc.selection.forEach(action);}
   const doc={
     width:960,height:640,backgroundColor:'#f5efe3',frameRate:24,selection:[],
-    getCustomFill:()=>({...fill}),setCustomFill:f=>{fill={...f}},getCustomStroke:()=>({...stroke}),setCustomStroke:s=>{stroke={...s}},
+    getCustomFill:()=>({...fill}),setCustomFill:f=>{fill={...f}},getCustomStroke:()=>({...stroke,shapeFill:{style:stroke.style==='noStroke'?'noFill':'solid',color:stroke.color}}),setCustomStroke:s=>{stroke={...s};if(s.shapeFill){if(s.shapeFill.style==='noFill')stroke.style='noStroke';else if(s.shapeFill.color)stroke.color=s.shapeFill.color;delete stroke.shapeFill;}},
     addNewRectangle:(rect,roundness=0,suppressFill=false,suppressStroke=false)=>primitive('rect',rect,roundness,suppressFill,suppressStroke),addNewOval:(rect,suppressFill=false,suppressStroke=false)=>primitive('oval',rect,0,suppressFill,suppressStroke),
     addNewPrimitiveRectangle:(rect,roundness=0,suppressFill=false,suppressStroke=false)=>primitive('rect',rect,roundness,suppressFill,suppressStroke),addNewPrimitiveOval:(rect,suppressFill=false,suppressStroke=false)=>primitive('oval',rect,0,suppressFill,suppressStroke),addNewLine:(start,end)=>add('line',{start,end}),
     addNewText:rect=>add('text',{...rect,text:'',fontSize:24,color:fill.color,font:'sans-serif'}),setTextString:text=>doc.selection.filter(s=>s.type==='text').forEach(s=>s.text=String(text)),setElementTextAttr:(key,value)=>doc.selection.filter(s=>s.type==='text').forEach(s=>s[({size:'fontSize',face:'font',fillColor:'color'})[key]||key]=value),

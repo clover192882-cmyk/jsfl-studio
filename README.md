@@ -23,13 +23,14 @@ node agent.js capabilities
 node agent.js read
 node agent.js write artwork.jsfl --revision N
 node agent.js status --frame 12
+node agent.js audit
 node agent.js png preview.png --frame 12
 node agent.js export artwork-animate.jsfl
 ```
 
 Replace N with the revision from `read`. Frame arguments are zero-based; omit `--frame` for complete scene metadata or the first PNG. An AI can inspect frame images without moving the browser playhead. Keep the browser open to render AI updates and return preview feedback. This is an agent API; an AI model is not bundled with the app. Click **AI API ready** in the header for connection details.
 
-Read [ADVANCED_API.md](ADVANCED_API.md) to author symbols, layers, instance transforms, easing, and classic tweens. Agents should draw assets once and use sparse keyframes rather than rebuilding each frame. `AGENTS.md` and `GEMINI.md` describe this workflow for coding agents and Antigravity.
+Read [ADVANCED_API.md](ADVANCED_API.md) to author symbols, layers, instance transforms, easing, and classic tweens. Agents should draw assets once and use sparse keyframes rather than rebuilding each frame. Run `node agent.js audit` to catch dense layers before delivery; a few prop tweens do not optimize a frame-by-frame character. `AGENTS.md` and `GEMINI.md` describe this workflow for coding agents and Antigravity.
 
 See [AI_GUIDE.md](AI_GUIDE.md) for complete API documentation, supported drawing methods, authentication, and workflow instructions. The private Cloud preview gateway does not grant an external desktop agent access merely through an application token; run the app locally to connect your desktop AI.
 
@@ -52,3 +53,6 @@ npm run test:live
 Unit tests cover geometry, selection edits, state reset, invalid sizes, unsupported APIs, frame exposures, timeline limits, and exported animation replay. Live checks require Playwright and Chromium (available in the build environment) and launch an isolated server. They cover CLI/API edits, authentication, live updates, two browsers, conflicts, feedback, PNG/JSFL export, timeout recovery, persistence, per-frame AI queries, playback, scrubbing, looping, FPS edits, and mobile layout. Browser tests use `/usr/bin/chromium`.
 
 Scripts execute in disposable Web Workers with a three-second timeout and drawing limits. Use trusted scripts; workers provide responsiveness, not a secure sandbox for hostile code.
+
+
+Version 1.3 adds an export cost audit, stable copied symbol endpoints, and explicit solid stroke fills for line-based expressions. The native command reports construction time in Animate's Output panel. These changes reduce repeated object placement and selection updates; they do not promise to eliminate every Properties panel refresh. Actual Adobe performance and visual results require checking on the target machine.

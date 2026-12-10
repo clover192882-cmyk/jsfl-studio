@@ -7,7 +7,7 @@ import {exportAnimate} from '../export.js';
 // toolbar and selected objects receive subsequent style changes, as in an editor.
 // This catches reliance on cached UI state that scene round-trips cannot expose.
 function nativeHost({failDrawing=false}={}){
-  const draws=[];let fill={style:'noFill',color:'#FF00FF'},stroke={style:'solid',color:'#000000',thickness:7};
+  const draws=[];let fill={style:'noFill',color:'#FF00FF'},stroke={style:'solid',color:'#000000',thickness:7,shapeFill:{style:'noFill',color:'#000000'}};
   const fl={objectDrawingMode:false,trace:()=>{}};
   const timeline={layers:[{}],currentFrame:0,currentLayer:0};
   const doc={selection:[],getTimeline:()=>timeline,selectNone(){this.selection=[]},
@@ -24,10 +24,10 @@ function nativeHost({failDrawing=false}={}){
   function draw(type,bounds,noFill,noStroke){
     assert.equal(fl.objectDrawingMode,true,'Use object mode while authoring');
     if(failDrawing)throw Error('Drawing failed');
-    const shape={type,...bounds,fill:noFill?{style:'noFill'}:{...fill},stroke:noStroke?{style:'noStroke'}:{...stroke}};
+    const shape={type,...bounds,fill:noFill?{style:'noFill'}:{...fill},stroke:noStroke||stroke.shapeFill?.style==='noFill'?{style:'noStroke'}:{...stroke}};
     draws.push(shape);doc.selection=[shape];
     // Simulate toolbar state invalidation caused by authoring/selection changes.
-    fill={style:'noFill',color:'#FF00FF'};stroke={style:'solid',color:'#000000',thickness:7};
+    fill={style:'noFill',color:'#FF00FF'};stroke={style:'solid',color:'#000000',thickness:7,shapeFill:{style:'noFill',color:'#000000'}};
   }
   fl.createDocument=()=>doc;return {fl,doc,draws};
 }
@@ -43,3 +43,8 @@ test('native export reapplies styles after host changes and isolates overlapping
   assert.equal(host.fl.objectDrawingMode,false,'Restore the user preference');
 });
 test('native export restores object drawing mode even when a host drawing call fails',()=>{const host=nativeHost({failDrawing:true});assert.throws(()=>vm.runInNewContext(exportAnimate(scene),{fl:host.fl}),/Drawing failed/);assert.equal(host.fl.objectDrawingMode,false)});
+test('closed-eye strokes survive a toolbar stroke fill left disabled by filled primitives',()=>{
+  const closedEyes=[[-63,8,-53,1],[-53,1,-43,8],[35,8,45,1],[45,1,55,8]].map(([x,y,a,b])=>({type:'line',start:{x,y},end:{x:a,y:b},fill:{style:'solid',color:'#86D7AC'},stroke:{style:'solid',color:'#38655D',thickness:5}}));
+  const expression={...scene,shapes:[oval(0,'#86D7AC'),...closedEyes]},host=nativeHost();vm.runInNewContext(exportAnimate(expression),{fl:host.fl});
+  const lines=host.draws.filter(s=>s.type==='line');assert.equal(lines.length,4);for(const line of lines){assert.equal(line.stroke.style,'solid');assert.equal(line.stroke.shapeFill.style,'solid');assert.equal(line.stroke.shapeFill.color,'#38655D');assert.equal(line.stroke.thickness,5);}
+});

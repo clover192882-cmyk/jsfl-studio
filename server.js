@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { capabilities } from './capabilities.js';
 import { samples } from './samples.js';
-import { frameCount, frameShapes, validateScene, sceneStats } from './animation.js';
+import { frameCount, frameShapes, validateScene, sceneStats, analyzeExport } from './animation.js';
 
 const root=import.meta.dirname;
 const dataDir=resolve(process.env.JSFL_DATA_DIR || resolve(root,'.data'));
@@ -72,7 +72,7 @@ async function api(req,res,path,params){
     if(!['rendered','error'].includes(input.status))throw fail(400,'Expected rendered or error status.');
     if(input.status==='rendered'&&(!input.document||!Array.isArray(input.shapes)||input.shapes.length>50000))throw fail(400,'A rendered preview requires document metadata and shapes.');
     if(input.status==='rendered'){try{validateScene(input);}catch(e){throw fail(400,e.message);}}
-    preview={revision:input.revision,status:input.status,document:input.document,shapes:input.shapes,timeline:input.timeline,library:input.library,logs:input.logs,error:input.error,renderTime:input.renderTime,stats:input.status==='rendered'?sceneStats(input):undefined,renderedAt:new Date().toISOString()};clearImages();return json(res,200,{ok:true});
+    preview={revision:input.revision,status:input.status,document:input.document,shapes:input.shapes,timeline:input.timeline,library:input.library,logs:input.logs,error:input.error,renderTime:input.renderTime,stats:input.status==='rendered'?sceneStats(input):undefined,exportProfile:input.status==='rendered'?analyzeExport(input):undefined,renderedAt:new Date().toISOString()};clearImages();return json(res,200,{ok:true});
   }
   if(path==='/api/preview.png'&&req.method==='PUT'){
     const revision=Number(req.headers['x-project-revision']);const image=await body(req,24*1024*1024);

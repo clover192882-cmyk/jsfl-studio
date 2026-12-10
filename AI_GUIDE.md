@@ -12,7 +12,7 @@ JSFL Studio provides one shared project per running server. An agent can read an
 3. Edit a `.jsfl` file using that source. Use only the supported API below.
 4. Run `node agent.js write artwork.jsfl --revision N`, replacing N with the revision you read. A conflict requires reading again and reconciling the changes; do not blindly retry with a newer revision.
 5. Run `node agent.js status`. Wait until its revision matches the write response and status is `rendered` or `error`. With no browser open, the status stays `pending`.
-6. Inspect `error` and `logs` to fix code, or `shapes`, `document`, and `timeline` to inspect the result. `node agent.js status --frame 12` inspects the shapes at zero-based frame 12. `node agent.js png preview.png --frame 12` saves the browser-rendered image for visual inspection.
+6. Run `node agent.js audit` after rendering. Address dense-layer advice rather than adding tweens only to one prop. Inspect `error` and `logs` to fix code, or `shapes`, `document`, and `timeline` to inspect the result. `node agent.js status --frame 12` inspects the shapes at zero-based frame 12. `node agent.js png preview.png --frame 12` saves the browser-rendered image for visual inspection.
 7. Run `node agent.js export artwork-animate.jsfl` to export the current successful result, including all animation keyframes, as native Animate drawing commands.
 
 Manual browser edits are saved after a short pause. Auto render can be disabled; this still saves the code. A browser with an uncommitted local edit shows a conflict instead of accepting an incoming change. The user can choose **Use latest** or **Keep my edit**. Another browser can also render a shared revision.
@@ -31,7 +31,7 @@ Send `Authorization: Bearer <token>` with every request below. There is no cross
 | GET | `/api/project` | `{revision, filename, code, source, updatedAt}` |
 | PUT | `/api/project` | Replace the code with JSON `{revision, filename, code, source:"agent"}`; returns the new project |
 | GET | `/api/events` | Server-sent `project` events, including the current project on connection |
-| GET | `/api/preview` | Current revision, status (`pending`, `rendered`, or `error`), viewer count, document, first-frame shapes, complete timeline keyframes, logs, errors, and render time |
+| GET | `/api/preview` | Includes `exportProfile` (drawing calls, placements, copied keys, dense layers, recommendations); current revision, status (`pending`, `rendered`, or `error`), viewer count, document, first-frame shapes, complete timeline keyframes, logs, errors, and render time |
 | GET | `/api/preview?frame=N` | Resolve shapes at zero-based frame N, including held exposures; timeline metadata is summarized |
 | GET | `/api/preview.png?frame=N` | PNG at zero-based frame N (default 0); response headers `X-Project-Revision` and `X-Frame-Index` identify it |
 
@@ -119,3 +119,10 @@ timeline.currentFrame = 0;
 - `timeline.layers[0].frames` exposes `startFrame`, `duration`, and `elements` for each frame. Normal layers and classic motion tweens are supported as documented in `ADVANCED_API.md`; mask/guide/folder layers and other tween types are unsupported.
 
 The preview automatically plays a successfully rendered animation. Pause, scrub, step, or disable Loop to inspect it. The FPS input persists a final `fl.getDocumentDOM().frameRate = N` assignment in the script, so AI feedback and Animate export use the same speed. Updating the script stops old playback and compiles a new scene; edits do not export stale frames.
+
+
+## Export audit and native import feedback
+
+`node agent.js audit` reports the current revision's estimated native drawing calls, instance placements, copied instance keys, and layers that still rebuild raw artwork on most frames. The browser console prints the same advice. This is structural cost information, not a prediction of Adobe import seconds. Resolve dense main-character layers even if a prop already has a few tweens. Build reusable body, eyes, mouths, arms, and effects; switch facial symbols on held expression keys and use transform tweens for motion.
+
+Continuing single-instance layers export copied keyframes and only changed transforms. Expressions that change symbol identity remain explicit swaps. Solid strokes set their own `stroke.shapeFill` so a prior no-fill toolbar state cannot silently hide closed eyes or smiles. The native command prints its elapsed construction time to Animate's Output panel. No undocumented redraw-suppression setting is used; some Properties panel updates may still be visible while Animate authors the document.

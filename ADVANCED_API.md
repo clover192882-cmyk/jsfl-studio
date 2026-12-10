@@ -8,7 +8,7 @@ Use these APIs when motion can be expressed as transforms. The exported JSFL dra
 2. Extend the timeline once with `timeline.insertFrames(frameCount - 1, true, 0)`.
 3. Create one layer for each independently animated object.
 4. Draw that object once. Select it and call `doc.convertToSymbol('graphic', name, registration)`.
-5. Create a few endpoint keys with `insertKeyframe`, select the instance at each key, and change its transforms.
+5. Create a few endpoint keys with `insertKeyframe`, select the instance at each key, and change its transforms. The exporter copies continuing single-symbol instances rather than placing replacements at every endpoint.
 6. Call `createMotionTween(start, end)` and set easing on the starting frame.
 7. Inspect an in-between frame through the API, and export the native JSFL.
 
@@ -127,3 +127,14 @@ The preview accepts the Adobe signatures `addNewOval(bounds, suppressFill, suppr
 The 1.2.1 exporter correction addresses native results with outlined clouds or lost eye, ear and foot details. Tests include a separate host-style adapter that mutates toolbar state after drawing, not only replay through our own renderer. Actual execution of the corrected file still needs verification in Adobe Animate.
 
 Adobe references: [addNewPrimitiveOval](https://github.com/AdobeDocs/developers-animatesdk-docs/blob/master/Document_object/documen7.md), [addNewPrimitiveRectangle](https://github.com/AdobeDocs/developers-animatesdk-docs/blob/master/Document_object/documen8.md), [setCustomFill](https://github.com/AdobeDocs/developers-animatesdk-docs/blob/master/Document_object/docum470.md), [setCustomStroke](https://github.com/AdobeDocs/developers-animatesdk-docs/blob/master/Document_object/docum480.md), [objectDrawingMode](https://github.com/AdobeDocs/developers-animatesdk-docs/blob/master/flash_object_(fl)/fl44.md).
+
+
+## Import cost and expressions
+
+Run `node agent.js audit` after each completed animation. A short runtime or a nonzero tween count does not imply a lightweight import: a six-second main-character layer can still issue thousands of drawing commands if rebuilt on all 144 frames. The audit reports native drawing calls, fresh symbol placements, copied keys, dense raw-drawing layers, and recommendations. The browser console and `/api/preview.exportProfile` include the same report.
+
+For faces, define reusable open/closed eye graphics and mouth states, then switch held symbols at the expression boundaries. Motion and deformation that can be represented with scale/position belong on tween layers. A sparse pose approximation can differ slightly from a procedural per-frame wobble; retain explicit frame drawing when exact deformation is required.
+
+The exporter explicitly sets solid `stroke.shapeFill` for visible strokes as well as stroke style/color/thickness. This prevents an inherited disabled stroke fill from hiding line-based expressions. It copies continuing single-instance endpoint keys without explicitly moving the playhead to every endpoint, omits unchanged instance property writes, and skips tween-property writes when the native value is already correct. It does not claim to suppress all native UI repainting. Animate's Output panel reports actual construction milliseconds after the command finishes.
+
+Adobe reference: [stroke.shapeFill](https://github.com/AdobeDocs/developers-animatesdk-docs/blob/master/Stroke_object/stroke17.md).

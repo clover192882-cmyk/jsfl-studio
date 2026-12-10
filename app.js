@@ -1,4 +1,4 @@
-import { frameCount, frameShapes, keyframes, sceneStats } from './animation.js';
+import { frameCount, frameShapes, keyframes, sceneStats, analyzeExport } from './animation.js';
 import { exportAnimate } from './export.js';
 import { samples } from './samples.js';
 const $=id=>document.getElementById(id);
@@ -85,7 +85,7 @@ function run(){
   const finish=result=>{
     if(id!==generation)return;clearTimeout(timeout);worker.terminate();worker=null;$('run').disabled=false;const elapsed=Math.round(performance.now()-start);
     for(const m of result.logs||[])log(m);
-    if(result.ok){try{lastScene=result;currentFrame=0;paint(result,0);updateTimeline();lastCode=code;sceneCode=code;sceneFilename=renderName;sceneRevision=renderRevision;updateEditor();$('render-time').replaceChildren(document.createTextNode(elapsed+' '),Object.assign(document.createElement('small'),{textContent:'ms'}));$('render-badge').textContent=(editor.value===code&&revision===renderRevision)?'Rendered':'Edited';log(`Revision ${renderRevision}: ${result.shapes.length} objects, ${frameCount(result)} frame${frameCount(result)===1?'':'s'} in ${elapsed} ms.`);if(frameCount(result)>1&&editor.value===code&&revision===renderRevision)play();}catch(e){result={ok:false,error:e.message,logs:result.logs};}}
+    if(result.ok){try{lastScene=result;currentFrame=0;paint(result,0);updateTimeline();lastCode=code;sceneCode=code;sceneFilename=renderName;sceneRevision=renderRevision;updateEditor();$('render-time').replaceChildren(document.createTextNode(elapsed+' '),Object.assign(document.createElement('small'),{textContent:'ms'}));$('render-badge').textContent=(editor.value===code&&revision===renderRevision)?'Rendered':'Edited';log(`Revision ${renderRevision}: ${result.shapes.length} objects, ${frameCount(result)} frame${frameCount(result)===1?'':'s'} in ${elapsed} ms.`);const profile=analyzeExport(result);log(`Export estimate: ${profile.drawingCalls} drawing commands, ${profile.instancePlacements} instance placements, ${profile.copiedInstanceKeys} copied keys.`);for(const advice of profile.recommendations)log('Optimization: '+advice);if(frameCount(result)>1&&editor.value===code&&revision===renderRevision)play();}catch(e){result={ok:false,error:e.message,logs:result.logs};}}
     if(!result.ok){$('render-badge').textContent='Error';$('render-badge').className='badge error';log(result.error,true);}
     report(result,renderRevision,elapsed,id);
   };
