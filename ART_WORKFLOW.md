@@ -1,5 +1,7 @@
 # Character and environment authoring
 
+Follow [AGENT_ART_WORKFLOW.md](AGENT_ART_WORKFLOW.md) for the six-stage reference → still design → model sheet → components → animation → export process. Run `node agent.js workflow`, or open **Art workflow** in the app. Review the design with actual PNG evidence before extending the animation.
+
 The renderer is not an art-generation model. Better APIs allow detailed work; they do not guarantee character likeness. Do not silently substitute an unrelated blob or generic face for a named character.
 
 ## Default: draw reusable vector characters

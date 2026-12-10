@@ -15,6 +15,7 @@ async function api(path,options={}){const res=await fetch(base+path,{...options,
 try{
   if(!token)throw Error('Start the app first, or provide JSFL_API_TOKEN and JSFL_URL for another instance.');
   if(command==='capabilities')console.log(JSON.stringify(await (await api('/api/capabilities')).json(),null,2));
+  else if(command==='workflow')console.log((await(await api('/api/workflow')).json()).markdown);
   else if(command==='audit'){const scene=await (await api('/api/preview')).json();if(scene.status!=='rendered')throw Error('Render the current script before auditing its export.');console.log(JSON.stringify({...analyzeExport(scene),revision:scene.revision},null,2));}
   else if(command==='assets')console.log(JSON.stringify(await(await api('/api/assets')).json(),null,2));
   else if(command==='asset'){if(!args[0]||!args[1])throw Error('Usage: node agent.js asset ID image.png');const bytes=await readFile(args[1]);console.log(JSON.stringify(await(await api('/api/assets/'+encodeURIComponent(args[0]),{method:'PUT',body:bytes})).json()));}
@@ -33,5 +34,5 @@ try{
     const scene=await (await api('/api/preview')).json();const project=await (await api('/api/project')).json();
     if(scene.status!=='rendered'||scene.revision!==project.revision)throw Error('The current revision has no successful preview. Keep the browser open and inspect status.');
     if(usedBitmapIds(scene).length){if(!args[0].endsWith('.zip'))throw Error('Use a .zip output filename for artwork with PNG assets.');const assets={};for(const id of usedBitmapIds(scene))assets[id]=new Uint8Array(await(await api('/api/assets/'+id)).arrayBuffer());await writeFile(args[0],exportBundle(scene,assets));}else await writeFile(args[0],exportAnimate(scene));console.log(`Saved editable Animate JSFL for revision ${scene.revision} to ${args[0]}`);
-  }else throw Error('Commands: capabilities | assets | asset ID image.png | audit | read | write file.jsfl --revision N | status [--frame N] | png output.png [--frame N] | export output.jsfl. Optional: --url URL.');
+  }else throw Error('Commands: capabilities | workflow | assets | asset ID image.png | audit | read | write file.jsfl --revision N | status [--frame N] | png output.png [--frame N] | export output.jsfl. Optional: --url URL.');
 }catch(error){console.error(error.message);process.exitCode=1;}

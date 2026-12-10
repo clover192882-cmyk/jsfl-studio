@@ -1,3 +1,5 @@
+For character tasks, follow [AGENT_ART_WORKFLOW.md](AGENT_ART_WORKFLOW.md) and run `node agent.js workflow`. Inspect the still design and model sheet before long animation; record actual reference/PNG evidence and corrections. The in-app **Art workflow** button offers the same guide and a copyable agent brief.
+
 Read [CHARACTER_DRAWING.md](CHARACTER_DRAWING.md): characters default to reusable vector art and authored angle views, with optional images for references, textures, backgrounds or chosen cutouts. Do not use image generation for every pose/frame. A 2D rotation is not a turnaround.
 
 Read [RIGGING_API.md](RIGGING_API.md) for animated symbol timelines, custom easing, masks, brush outlines, cutout rigs, two-bone IK, camera composition and depth projection. Studio helpers compile to standard native APIs; original extension source is not a native Animate command.
@@ -33,6 +35,7 @@ Send `Authorization: Bearer <token>` with every request below. There is no cross
 
 | Method | Path | Result |
 | --- | --- | --- |
+| GET | `/api/workflow` | Structured art phases, visual checkpoints, evidence requirements, tool boundaries, Markdown guide and copyable agent brief |
 | GET | `/api/capabilities` | Supported methods, native export features, preferred animation strategy, and limits |
 | GET | `/api/project` | `{revision, filename, code, source, updatedAt}` |
 | PUT | `/api/project` | Replace the code with JSON `{revision, filename, code, source:"agent"}`; returns the new project |

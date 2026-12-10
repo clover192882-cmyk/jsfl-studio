@@ -1,5 +1,7 @@
 # Drawing characters and authoring turnarounds
 
+Follow [AGENT_ART_WORKFLOW.md](AGENT_ART_WORKFLOW.md) for the six-stage reference → still design → model sheet → components → animation → export process. Run `node agent.js workflow`, or open **Art workflow** in the app. Review the design with actual PNG evidence before extending the animation.
+
 ## Choose the medium for the movement
 
 Default to editable vector character artwork built from designed Bézier contours and pressure-shaped brush marks. Keep references, painted environments and textures as images when useful. Generating a fresh image for every angle or frame is slow, costs calls and can change identity between images. Drawing is also real work: the tools enable detail but do not automatically supply good anatomy, likeness, costume design or animation judgment.

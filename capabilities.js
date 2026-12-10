@@ -1,6 +1,8 @@
+import {artWorkflow} from './art-workflow.js';
 export const capabilities={
   apiVersion:3,
-  agentWorkflow:['capabilities','assets','asset ID image.png','read','write --revision N','status','audit','png --frame N','export'],
+  agentWorkflow:['capabilities','workflow','assets','asset ID image.png','read','write --revision N','status','audit','png --frame N','export'],
+  artWorkflow:{endpoint:'/api/workflow',command:'node agent.js workflow',guide:'AGENT_ART_WORKFLOW.md',phases:artWorkflow.phases.map(p=>({id:p.id,title:p.title,checkpoint:p.checkpoint})),review:'Visual checkpoints with references and frame evidence; no automatic likeness score or mandatory approval flow.'},
   preferredCharacterArt:'Default to editable vector character art using designed Bezier contours and pressure-shaped brush strokes. Reuse named component and view symbols; use images for references, backgrounds, textures or intentional cutouts. Do not generate a new image for every pose/frame. Read CHARACTER_DRAWING.md.',
   turnaround:'Author front, three-quarter, profile and back views and required breakdowns; use held symbol swaps and view-specific rigs. Flat image rotation/mirroring cannot reveal hidden surfaces. No automatic 3D turn or path morphing.',
   preferredAnimation:'Draw each asset once, convert it to a symbol, place one instance on each tween layer, and use sparse endpoint keys with classic motion tweens. Preserve native structure on export.',

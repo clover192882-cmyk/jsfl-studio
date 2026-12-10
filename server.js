@@ -2,6 +2,7 @@ import http from 'node:http';
 import { readFile, writeFile, mkdir, rename, readdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { artWorkflow, workflowMarkdown, agentArtBrief } from './art-workflow.js';
 import { capabilities } from './capabilities.js';
 import { samples } from './samples.js';
 import { frameCount, frameShapes, validateScene, sceneStats, analyzeExport } from './animation.js';
@@ -46,6 +47,7 @@ async function api(req,res,path,params){
     return json(res,200,{token,project});
   }
   if(!authorized(req))throw fail(401,'Provide Authorization: Bearer <api-token>.');
+  if(path==='/api/workflow'&&req.method==='GET')return json(res,200,{...artWorkflow,markdown:workflowMarkdown(),agentBrief:agentArtBrief()});
   if(path==='/api/capabilities'&&req.method==='GET')return json(res,200,capabilities);
   if(path==='/api/assets'&&req.method==='GET')return json(res,200,{assets:await listAssets()});
   const assetMatch=/^\/api\/assets\/([a-zA-Z0-9_-]{1,64})$/.exec(path);
@@ -99,7 +101,7 @@ async function api(req,res,path,params){
   }
   throw fail(404,'Unknown API route or method.');
 }
-const assets={'/':['index.html','text/html'],'/index.html':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/samples.js':['samples.js','text/javascript'],'/engine.js':['engine.js','text/javascript'],'/export.js':['export.js','text/javascript'],'/animation.js':['animation.js','text/javascript'],'/tween-sample.js':['tween-sample.js','text/javascript'],'/style.css':['style.css','text/css'],'/bundle.js':['bundle.js','text/javascript']};
+const assets={'/':['index.html','text/html'],'/index.html':['index.html','text/html'],'/app.js':['app.js','text/javascript'],'/samples.js':['samples.js','text/javascript'],'/engine.js':['engine.js','text/javascript'],'/export.js':['export.js','text/javascript'],'/animation.js':['animation.js','text/javascript'],'/tween-sample.js':['tween-sample.js','text/javascript'],'/style.css':['style.css','text/css'],'/bundle.js':['bundle.js','text/javascript'],'/art-workflow.js':['art-workflow.js','text/javascript']};
 const server=http.createServer(async(req,res)=>{
   try{const url=new URL(req.url,'http://localhost'),path=url.pathname;if(path.startsWith('/api/'))return await api(req,res,path,url.searchParams);const asset=assets[path];if(!asset||!['GET','HEAD'].includes(req.method))throw fail(404,'Not found');const content=await readFile(resolve(root,asset[0]));res.writeHead(200,{'Content-Type':asset[1],'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});res.end(req.method==='HEAD'?undefined:content);
   }catch(e){if(!res.headersSent)json(res,e.status||500,{error:e.status?e.message:'Internal server error.'});else res.end();}
