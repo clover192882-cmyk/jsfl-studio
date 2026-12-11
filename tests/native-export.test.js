@@ -48,3 +48,33 @@ test('closed-eye strokes survive a toolbar stroke fill left disabled by filled p
   const expression={...scene,shapes:[oval(0,'#86D7AC'),...closedEyes]},host=nativeHost();vm.runInNewContext(exportAnimate(expression),{fl:host.fl});
   const lines=host.draws.filter(s=>s.type==='line');assert.equal(lines.length,4);for(const line of lines){assert.equal(line.stroke.style,'solid');assert.equal(line.stroke.shapeFill.style,'solid');assert.equal(line.stroke.shapeFill.color,'#38655D');assert.equal(line.stroke.thickness,5);}
 });
+
+const placedInstance=(name,x=12)=>({type:'instance',symbol:name,x,y:24,scaleX:1,scaleY:1,rotation:0,colorAlphaPercent:100,name:''});
+function placementHost({failure}={}){
+  const host=nativeHost(),known=new Set(),placements=[],messages=[];
+  host.doc.selectAll=()=>{};
+  host.doc.convertToSymbol=(type,name)=>{known.add(name);host.doc.selection=[{}]};
+  host.doc.deleteSelection=()=>{host.doc.selection=[]};
+  host.doc.addItem=()=>{throw Error('Object-based placement is unavailable in this host adapter.')};
+  host.doc.library={itemExists:name=>known.has(name),addItemToDocument(point,name){assert.equal(typeof name,'string');if(failure==='return-false')return false;host.doc.selection=failure==='empty'?[]:failure==='multiple'?[{},{}]:[{}];placements.push({point,name,element:host.doc.selection[0]});return true;}};
+  Object.defineProperty(host.doc.library,'items',{get(){throw Error('Do not transfer native Item proxies through document.addItem.')}});
+  host.fl.trace=message=>messages.push(message);
+  return {...host,known,placements,messages};
+}
+test('native placement uses library names without accessing or transferring Item proxies',()=>{
+  const name='Character/Arm "左"',host=placementHost();
+  const input={...scene,shapes:[placedInstance(name,12),placedInstance(name,72)],library:[{name,itemType:'graphic',registrationPoint:'center',bounds:{left:-20,top:-20,right:20,bottom:20},shapes:[oval(-20,'#52775E')]}]};
+  vm.runInNewContext(exportAnimate(input),{fl:host.fl});assert.equal(host.placements.length,2);assert.deepEqual(host.placements.map(p=>p.name),[name,name]);assert.deepEqual(host.placements.map(p=>p.element.x),[12,72]);assert.equal(host.fl.objectDrawingMode,false);
+});
+test('native placement failures report layer, frame and symbol and restore drawing mode',()=>{
+  const name='Pose Character';
+  for(const failure of ['return-false','empty','multiple']){const host=placementHost({failure});const input={...scene,shapes:[placedInstance(name)],library:[{name,itemType:'graphic',registrationPoint:'center',bounds:{left:-20,top:-20,right:20,bottom:20},shapes:[oval(-20,'#52775E')]}]};assert.throws(()=>vm.runInNewContext(exportAnimate(input),{fl:host.fl}),/Layer "Layer 1", frame 0; placing library item: Pose Character/);assert.equal(host.fl.objectDrawingMode,false);assert.match(host.messages.at(-1),/JSFL Studio import failed/);}
+});
+test('repeated PNGs cache a library name and support asset IDs matching Object prototype names',()=>{
+  const host=placementHost();let imports=0;
+  host.fl.scriptURI='file:///bundle/artwork-animate.jsfl';
+  host.doc.importFile=uri=>{assert.equal(uri,'file:///bundle/assets/__proto__.png');imports++;host.known.add('Imported/texture.png');host.doc.selection=[{libraryItem:{name:'Imported/texture.png'}}]};
+  const bitmap=(left)=>({type:'bitmap',asset:'__proto__',left,top:20,right:left+40,bottom:60});
+  const assetFiles=Object.create(null);assetFiles.__proto__='assets/__proto__.png';
+  vm.runInNewContext(exportAnimate({...scene,shapes:[bitmap(0),bitmap(70)],assets:[{id:'__proto__'}]},{assetFiles}),{fl:host.fl});assert.equal(imports,1);assert.equal(host.placements.length,1);assert.equal(host.placements[0].name,'Imported/texture.png');assert.equal(host.placements[0].element.x,70);assert.equal(host.placements[0].element.width,40);
+});

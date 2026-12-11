@@ -141,3 +141,10 @@ Adobe reference: [stroke.shapeFill](https://github.com/AdobeDocs/developers-anim
 
 
 Art and animation extensions in 1.4: see [ART_WORKFLOW.md](ART_WORKFLOW.md) and [RIGGING_API.md](RIGGING_API.md). Paths, PNGs, pressure-shaped outlines, folders, animated graphic timelines, masks, custom easing and cutout rigs are implemented. Camera/projection helpers compile to 2D composition. Native armatures, deforming meshes and native 3D/camera tracks remain unsupported.
+
+
+## Native placement compatibility (1.4.3)
+
+Exports place symbols using `doc.library.addItemToDocument(position, namePath)` rather than passing native `Item` objects through `doc.addItem`. Repeated imported PNGs likewise cache library names. Both methods are documented Adobe APIs; the name-based route avoids that object-transfer path when investigating Windows OLE embedding warnings. A rejected placement or unexpected selection throws a diagnostic including the active layer, frame and symbol; the command traces it to Animate’s Output panel and restores object drawing mode. This compatibility change does not establish the cause of every OLE warning or substitute for actual Adobe execution. If a warning persists, preserve the exact exported command and copy the Output-panel failure context after dismissing the dialog.
+
+Adobe references: [library.addItemToDocument](https://github.com/AdobeDocs/developers-animatesdk-docs/blob/master/library_object/library.md), [document.addItem](https://github.com/AdobeDocs/developers-animatesdk-docs/blob/master/Document_object/documen4.md).
