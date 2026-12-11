@@ -346,7 +346,7 @@ Assets: PNG only, up to 5 MiB each, dimensions 1–4096, up to 32 assets / 32 Mi
 | Wrong image after an asset update | Rerender current revision and inspect asset ID/version; replacing an asset invalidates previous preview data. |
 | Native result differs | Preserve the exact command/assets, frame and Output-panel context; isolate the affected structure. Do not claim the emulator establishes desktop compatibility. |
 
-Current core limits: 600 frames **per timeline**, 1–120 FPS, 64 layers per timeline, 256 symbols, nesting depth 16, 100,000 stored objects, stage dimensions 1–8192 and a three-second script execution timeout. A 45-second 24 FPS stage needs 1,080 frames and exceeds the current duration limit; that needs implementation work before promising complete playback.
+Current core limits: 3600 frames **per timeline**, 1–120 FPS, 64 layers per timeline, 256 symbols, nesting depth 16, 100,000 stored objects, stage dimensions 1–8192 and a three-second script execution timeout. A 45-second 24 FPS stage needs 1,080 frames, which fits within this duration limit.
 
 ## Coverage and boundaries
 

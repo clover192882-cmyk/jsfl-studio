@@ -21,7 +21,7 @@ Nested instances inherit position, rotation, scale and alpha from their parent s
 
 An animated graphic instance has `firstFrame` (zero-based, default 0) and `loop`: `'loop'`, `'play once'`, or `'single frame'`. Its local time starts at the containing keyframe. To maintain synchronization across new pose keys, set `firstFrame` to the intended local frame on each endpoint. Static symbols continue to work as before. Animated symbol timelines export through native library editing; they are not flattened into frame-by-frame drawings. Nested frame rates share the document FPS. Movie-clip independent clocks, ActionScript and button states are not simulated; author synchronized animation as graphics.
 
-Each timeline allows 600 frames and 64 layers; the library allows 256 symbols, 16 nesting levels and 100,000 stored objects. Cyclic references fail explicitly. Pose frames do not automatically extend the main stage timeline: extend it to the required animation length.
+Each timeline allows 3600 frames and 64 layers; the library allows 256 symbols, 16 nesting levels and 100,000 stored objects. Cyclic references fail explicitly. Pose frames do not automatically extend the main stage timeline: extend it to the required animation length.
 
 ## Custom easing
 

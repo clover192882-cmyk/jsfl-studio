@@ -88,7 +88,7 @@ Supported:
 
 `style:'none'` is accepted as a legacy preview alias, but use canonical `noFill` and `noStroke` names in new code. `getTimeline()` supports multiple normal/folder/mask layers, sparse keyframes and classic motion tweens. See `ADVANCED_API.md` for the current authoring API. For reliable results use finite coordinates, positive shape sizes, solid hex colors, and installed fonts.
 
-A fresh worker runs each preview with a three-second timeout. Stage sizes are 1–8192 pixels in each dimension and there can be at most 50,000 shapes per frame / 100,000 shapes across all keyframes. Animations support up to 600 frames and 1–120 FPS. Only run trusted scripts: the worker prevents UI blocking but is not a security sandbox for hostile code. There is no support for full Animate DOM operations, independent movie-clip clocks, shape tweens, modern motion-object XML, ActionScript, gradients, non-PNG image imports, filesystem calls, or loading FLA files.
+A fresh worker runs each preview with a three-second timeout. Stage sizes are 1–8192 pixels in each dimension and there can be at most 50,000 shapes per frame / 100,000 shapes across all keyframes. Animations support up to 3600 frames and 1–120 FPS. Only run trusted scripts: the worker prevents UI blocking but is not a security sandbox for hostile code. There is no support for full Animate DOM operations, independent movie-clip clocks, shape tweens, modern motion-object XML, ActionScript, gradients, non-PNG image imports, filesystem calls, or loading FLA files.
 
 ## Animate export
 

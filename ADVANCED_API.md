@@ -117,7 +117,7 @@ Run `node agent.js capabilities` before scripting. `/api/capabilities` advertise
 
 `node agent.js export artwork-animate.jsfl` preserves symbols, layer order, visibility/locking, sparse keys, tween easing and rotation settings. Ovals and rectangles are exported as independent primitive objects with explicit fill/stroke suppression. Styles are reapplied for every shape because native authoring operations can change toolbar state. Object drawing mode is enabled during export and restored in a finally block. This prevents relying on merge drawing and cached styles to retain overlapping detail. No FLA binary is generated. Run the exported command in Animate and save as FLA; actual Animate execution and timing are not verified in this environment.
 
-Limits: 600 frames, 1–120 FPS, 64 layers per timeline, 256 symbols, 16 levels of symbol nesting, and 100,000 stored shapes/instances across keys and library definitions. The three-second script timeout and trusted-script requirement still apply.
+Limits: 3600 frames, 1–120 FPS, 64 layers per timeline, 256 symbols, 16 levels of symbol nesting, and 100,000 stored shapes/instances across keys and library definitions. The three-second script timeout and trusted-script requirement still apply.
 
 
 ## Native drawing compatibility

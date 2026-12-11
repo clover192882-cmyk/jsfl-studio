@@ -6,7 +6,7 @@ This adapter connects artistic decisions to existing Studio tools. It does not a
 
 1. Run `node agent.js capabilities`, `node agent.js workflow`, and `node agent.js read` from the app root against the intended running server. A connected browser renders the shared source. Do not mistake this for a server-side renderer or a bundled AI model.
 2. Preserve the current code/revision. Reconcile concurrent edits rather than blindly replacing the latest version.
-3. Check duration and resource limits from the current manifest. At the time this adapter was authored, Studio limits each timeline to 600 frames; a 45-second film at 24 fps needs 1,080. Resolve that constraint in the implementation or supported sequencing workflow before promising the whole film plays. Do not silently change FPS or stretch a short sample.
+3. Check duration and resource limits from the current manifest. Studio currently supports up to 3,600 frames per timeline; a 45-second film at 24 fps needs 1,080. Check the running manifest before planning a longer film. Do not silently change FPS or stretch a short sample.
 4. Inspect the existing design sheet and rendered still before producing long motion. Use the general skill's story/layout and motion-review steps; the existing six-phase character guide remains useful for construction.
 
 ## Map artistic choices to structures

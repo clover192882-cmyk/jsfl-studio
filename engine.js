@@ -3,7 +3,7 @@ self.onmessage = ({data}) => {
   const logs=[],library=[],usedAssets=new Set();const assets=data.assets??[];
   let current=0,currentLayer=0,selectedItem=null,fill={style:'solid',color:'#000000'},stroke={style:'solid',color:'#000000',thickness:1};
   const clone=value=>JSON.parse(JSON.stringify(value));
-  function index(value){if(!Number.isInteger(value)||value<0||value>=600)throw Error('Frame indices must be integers from 0 to 599.');return value;}
+  function index(value){if(!Number.isInteger(value)||value<0||value>=3600)throw Error('Frame indices must be integers from 0 to 3599.');return value;}
   function makeLayer(name){const layer={name,visible:true,locked:false,layerType:'normal',parent:null,count:1,keys:new Map([[0,{shapes:[],tweenType:'none',tweenEasing:0,motionTweenRotate:'auto',motionTweenRotateTimes:0,motionTweenScale:true}]])};return layer;}
   let layers=[makeLayer('Layer 1')];const rootLayers=layers,editStack=[],symbolStates=new Map();
   const total=()=>Math.max(...layers.map(l=>l.count));
@@ -23,7 +23,7 @@ self.onmessage = ({data}) => {
     addNewLayer(name='Layer '+(layers.length+1),type='normal',above=true){if(!['normal','folder','mask','masked'].includes(type))throw Error('Supported layer types: normal, folder, mask, masked.');if(layers.length>=64)throw Error('A preview supports at most 64 layers.');const layer=makeLayer(String(name));layer.layerType=type;layer.count=total();const at=currentLayer+(above?0:1);layers.splice(at,0,layer);currentLayer=at;doc.selection=[];return at;},
     findLayerIndex:name=>layers.flatMap((l,i)=>l.name===name?[i]:[]),
     insertBlankKeyframe:at=>keyframe(at,true),insertKeyframe:at=>keyframe(at,false),
-    insertFrames(count=1,allLayers=true,at=current){if(!Number.isInteger(count)||count<1||total()+count>600)throw Error('An animation supports 1 to 600 frames.');index(at);if(at>=total())throw Error('The insertion frame must exist.');for(const layer of allLayers?layers:[layers[currentLayer]]){for(const key of [...layer.keys.keys()].sort((a,b)=>b-a))if(key>at){layer.keys.set(key+count,layer.keys.get(key));layer.keys.delete(key);}layer.count=Math.max(layer.count,at+1)+count;}doc.selection=[];},
+    insertFrames(count=1,allLayers=true,at=current){if(!Number.isInteger(count)||count<1||total()+count>3600)throw Error('An animation supports 1 to 3600 frames.');index(at);if(at>=total())throw Error('The insertion frame must exist.');for(const layer of allLayers?layers:[layers[currentLayer]]){for(const key of [...layer.keys.keys()].sort((a,b)=>b-a))if(key>at){layer.keys.set(key+count,layer.keys.get(key));layer.keys.delete(key);}layer.count=Math.max(layer.count,at+1)+count;}doc.selection=[];},
     createMotionTween(start=current,end){index(start);const layer=layers[currentLayer];if(!layer.keys.has(start))keyframe(start);if(end===undefined)end=[...layer.keys.keys()].filter(k=>k>start).sort((a,b)=>a-b)[0];index(end);if(end<=start)throw Error('A tween needs an end keyframe after its start.');if(!layer.keys.has(end))keyframe(end);const positions=[...layer.keys.keys()].filter(k=>k>=start&&k<end);for(const at of positions)layer.keys.get(at).tweenType='motion';return true;}
   };
   function add(type,props){const shapes=active();if(shapes.length>=50000)throw Error('A frame can contain at most 50,000 shapes.');const shape={type,...props,fill:{...fill},stroke:{...stroke}};shapes.push(shape);doc.selection=[shape];return shape;}
