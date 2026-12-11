@@ -2,23 +2,23 @@
 
 This package contains instructions, examples and templates. It does not install a model or grant access to a running Studio. Keep its folder structure intact so relative links work.
 
-## Codex or agents that discover `.agents/skills`
+## Shared entry point
 
-The Studio repository includes it at `.agents/skills/animation-production/SKILL.md`. In a project using that discovery convention, invoke `$animation-production`, or explicitly ask the agent to read that file. Verify the agent reports loading it; merely copying a folder does not prove every host discovers it.
+Start with the Studio repository's `AGENTS.md`, then read `.agents/skills/animation-production/SKILL.md` and the references relevant to the task. These are ordinary Markdown files that any agent with file access can read. No specific model, vendor or agent application is required.
 
-For another project, copy the entire `animation-production` directory into that project's `.agents/skills/` directory. Follow the agent's own documentation for user-wide installation if desired; no global files are changed by this repository.
+## Use with any agent
 
-## Antigravity and other desktop agents
+Give the agent this instruction from the Studio checkout:
 
-For hosts that use the `.agent/skills` project convention, copy the entire folder to `.agent/skills/animation-production/`. This repository's `GEMINI.md` also points to the canonical `.agents` copy. Skill discovery and invocation vary by host/version, so use this explicit fallback when needed:
+> Read `AGENTS.md` and `.agents/skills/animation-production/SKILL.md`, then load the relevant linked references. Use them to plan, draw, animate and visually review this project. Preserve existing work, query the available tools, and identify what you actually inspected. Start with the current phase rather than rebuilding everything.
 
-> Read `.agent/skills/animation-production/SKILL.md` and the relevant linked references. Use it to plan, draw, animate and visually review this project. Preserve existing work, query the available tools, and identify what you actually inspected. Start with the current phase rather than rebuilding everything.
+Verify the agent reports reading the files. Merely copying a folder does not prove that an agent loaded it. Automatic skill discovery and shorthand invocation depend on the host; neither is required to use these instructions.
 
-Substitute `.agents/skills/animation-production/SKILL.md` when using the repository's original path. A host without automatic discovery can still read the same Markdown files directly.
+For another project, copy the complete `animation-production` folder to a location its agent can read, then explicitly supply that folder's `SKILL.md` path. If the host has a skills directory, use its documented convention and keep the package intact. No global files or vendor-specific instruction files are required.
 
 ## Example tasks
 
-> Use `$animation-production` to develop a 45-second original short. Start with story beats, shot layouts and a moving animatic. Keep editable vector characters, use images selectively for environments, and revise visible problems before polishing.
+> Read the animation-production skill and develop a 45-second original short. Start with story beats, shot layouts and a moving animatic. Keep editable vector characters, use images selectively for environments, and revise visible problems before polishing.
 
 > Read the animation-production skill and fix the weight of this jump. Inspect the current playback, preserve the previous version, study contact and apex frames, then compare the corrected motion. Keep unrelated artwork intact.
 

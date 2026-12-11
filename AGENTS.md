@@ -1,5 +1,7 @@
 # JSFL Studio agent workflow
 
+This is the shared, agent-neutral entry point. Any agent with project-file access and CLI or HTTP capabilities can follow it; no particular model or agent application is required. If automatic instruction discovery is unavailable, ask the agent to read this file explicitly.
+
 For story development, character/environment design, animation or visual corrections, use the portable [animation-production skill](.agents/skills/animation-production/SKILL.md). Read its relevant references and worked examples. Continue from the current production phase; use a moving animatic for multi-shot work, pose/contact planning for motion, and observe → diagnose → change → compare for iteration. This complements the API guides below and does not add tools or require user approval for routine visual checkpoints.
 
 Read AI_GUIDE.md and ADVANCED_API.md before authoring artwork. Query `node agent.js capabilities` and `node agent.js read` against the running instance.
