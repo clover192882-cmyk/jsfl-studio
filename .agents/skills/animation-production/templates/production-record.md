@@ -43,11 +43,29 @@ Check ranges have no gaps/overlap and sum to the intended runtime. Record when o
 | --- | --- | --- | --- | --- | --- | --- |
 | | | | | | | |
 
+## Quality assessment
+
+- Shot / source revision / production phase:
+- Intended information, action or emotion:
+- Chosen style and relevant acceptance criteria:
+- Viewing conditions and actual evidence inspected:
+- What was visible without relying on the synopsis:
+
+| Relevant dimension | Meets target / needs revision / not applicable / unreviewed | Shot, frames and observed behavior | Impact and severity | Defect, unfinished work or preference? | Confidence / missing evidence |
+| --- | --- | --- | --- | --- | --- |
+| | | | | | |
+
+- Top one to three issues for this pass, ordered by impact/dependency:
+- Specific correction and recheck criterion for each:
+- Unreviewed areas and how to inspect them:
+
+Use the [quality-assessment guide](../references/quality-assessment.md). Do not average away a blocker, infer audience feedback, or assign a numeric quality score from structural metrics.
+
 ## Iteration log
 
-| Pass / source revision | Shot and frames | Evidence actually viewed | Visible problem | Hypothesis / change | Expected improvement | Comparison result / next action |
-| --- | --- | --- | --- | --- | --- | --- |
-| | | | | | | |
+| Pass / source revision | Shot and frames | Evidence actually viewed | Visible problem / severity | Hypothesis / change | Recheck criterion | Before/after result and regressions checked | Keep / revise / revert / next action |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| | | | | | | | |
 
 ## Delivery evidence
 
@@ -56,6 +74,7 @@ Check ranges have no gaps/overlap and sum to the intended runtime. Record when o
 - Playback reviewed at normal speed / size:
 - Structural and export checks actually run:
 - Target-application execution actually performed:
+- Assessment outcome for this pass, unresolved major issues and unreviewed areas:
 - Remaining visual compromises / unsupported features:
 - Next highest-impact correction:
 

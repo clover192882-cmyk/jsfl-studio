@@ -1,5 +1,7 @@
 # Visual review and iteration
 
+Use [Quality assessment](quality-assessment.md) to decide what counts as a problem, how to check it, and how severe it is. Judge against the current brief/style/phase, not a universal smoothness standard. Mark insufficient evidence unreviewed; keep preferences separate from demonstrated defects.
+
 ## Review in three modes
 
 1. **Normal speed, intended size:** does intention read, do cuts make sense, does movement feel weighted, and does the important action have enough time?
@@ -28,7 +30,7 @@ These are hypotheses, not automatic diagnoses. Inspect evidence before applying 
 
 ## Keep passes focused
 
-Log the highest-impact problems with shot/frame range, observed evidence, probable cause, proposed change and expected effect. Preserve the current version. Change a coherent set of related causes; compare before/after at the same frames and speed. Keep improvements, undo regressions and reprioritize. Do not repeatedly rerender without a hypothesis.
+Log the highest-impact problems with shot/frame range, observed evidence, severity, probable cause, proposed change and an explicit recheck criterion. Preserve the current version. Change a coherent set of related causes; compare before/after at the same frames and speed. Keep improvements, undo regressions and reprioritize. Do not repeatedly rerender without a hypothesis.
 
 Order work by dependency: story/geography → layout/design → key acting poses → timing/spacing/contacts → breakdowns/overlap → clean-up/light/effects → delivery. A late export defect may still need immediate correction, but a beautiful particle pass will not repair an unclear story.
 

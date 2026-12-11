@@ -20,6 +20,7 @@ Treat animation as staged visual storytelling. Choose drawings and motion to exp
 | Silhouette, proportions, face, turnaround, environments, vector/image choices | [Design and art workflow](references/design-and-art.md) |
 | Timing, spacing, weight, acting, arcs, overlap | [Animation principles](references/animation-principles.md) |
 | Find and study motion/design reference | [Reference study](references/reference-study.md) |
+| Decide whether a shot is weak, establish criteria, assess severity | [Quality assessment](references/quality-assessment.md) |
 | Diagnose and improve a render | [Review and iteration](references/review-and-iteration.md) |
 | Actual production examples, including frames | [Worked examples](examples/production-examples.md) |
 | Brief, shot list, pose chart, reference log, review record | [Templates](templates/production-record.md) |
@@ -64,6 +65,8 @@ Check actual in-betweens as well as endpoints: face visibility, volume, attachme
 Refine lines, color, lighting, compositing and sound only after the action reads. Review at playback speed, during scrubbing, and at intended viewing size. Run structural/export checks appropriate to the tool. Deliver editable sources, needed assets, preview and a short evidence record that separates visual judgments, automated checks and target-application tests.
 
 ## Iteration discipline
+
+Before judging animation quality or declaring a quality pass complete, read [Quality assessment](references/quality-assessment.md). Establish intent, style and phase; watch actual playback; inspect suspect frames; distinguish visible defects from preferences or missing evidence. Record meets-target / needs-revision / not-applicable / unreviewed findings, prioritize blockers and major issues, and specify how the correction will be checked.
 
 For each pass: **observe → diagnose → change → compare**. Select the most damaging visible problems first: story/staging, design, timing/weight, then secondary polish. Give each change a shot/frame location and an expected improvement. Compare to the preserved version at the same frames and speed. If it gets worse, restore or revise it. Avoid endless detail passes on an unresolved silhouette or action.
 
