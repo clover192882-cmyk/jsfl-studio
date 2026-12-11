@@ -1,6 +1,14 @@
 # Character art workflow
 
-Build and inspect the character design before spending time animating it. Use references, reusable vector components and evidence from actual previews.
+Build and inspect the character design before spending time animating it. Use references, reusable vector components and evidence from actual previews. For a film, establish story beats, shot layouts and a moving animatic before polishing shots.
+
+## Animation production skill
+
+A portable production skill covering story, reference study, character and environment design, the 12 animation principles, cinematography, worked timing examples and visual iteration.
+
+Establish intention and references; cut rough boards into an animatic; inspect designs and layouts; block strong poses and contacts; refine spacing, arcs and overlap; finish and compare actual playback. Diagnose visible problems before changing code.
+
+Read `.agents/skills/animation-production/SKILL.md` in the checkout, or install the complete portable skill folder in your agent's supported skills directory.
 
 ## 1. Study the reference and shot
 
@@ -109,4 +117,4 @@ Use the JSFL editor, named graphic symbols/folders, pen paths, procedural brush 
 
 This guide is advisory; it does not automatically grade likeness or track approval. Pinned reference overlays, interactive curve handles, stable per-path patch APIs and automated anatomy/reference scoring are not implemented. Inspect PNG details with a viewer or author a separate inspection layout. No new crop endpoint, automatic back-view generation, path morphing or native 3D turn is implied.
 
-Read: CHARACTER_DRAWING.md, ART_WORKFLOW.md, ADVANCED_API.md, RIGGING_API.md.
+Read: CHARACTER_DRAWING.md, ART_WORKFLOW.md, ADVANCED_API.md, RIGGING_API.md, .agents/skills/animation-production/SKILL.md.

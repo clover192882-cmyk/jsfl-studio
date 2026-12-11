@@ -1,8 +1,14 @@
 // One guide supplies the UI, agent endpoint, CLI and checked-in Markdown.
 export const artWorkflow = {
-  version: 1,
+  version: 2,
   title: 'Character art workflow',
-  purpose: 'Build and inspect the character design before spending time animating it. Use references, reusable vector components and evidence from actual previews.',
+  purpose: 'Build and inspect the character design before spending time animating it. Use references, reusable vector components and evidence from actual previews. For a film, establish story beats, shot layouts and a moving animatic before polishing shots.',
+  productionSkill: {
+    name: 'animation-production',
+    entrypoint: '.agents/skills/animation-production/SKILL.md',
+    summary: 'A portable production skill covering story, reference study, character and environment design, the 12 animation principles, cinematography, worked timing examples and visual iteration.',
+    workflow: 'Establish intention and references; cut rough boards into an animatic; inspect designs and layouts; block strong poses and contacts; refine spacing, arcs and overlap; finish and compare actual playback. Diagnose visible problems before changing code.'
+  },
   phases: [
     {
       id: 'reference', title: 'Study the reference and shot',
@@ -90,11 +96,12 @@ export const artWorkflow = {
   ],
   availableNow: 'Use the JSFL editor, named graphic symbols/folders, pen paths, procedural brush outlines, masks, nested timelines, the zoom controls, and full-resolution frame PNGs. Model sheets and construction guides can be authored as ordinary JSFL artwork. Edit named components through source and revision-checked writes.',
   limits: 'This guide is advisory; it does not automatically grade likeness or track approval. Pinned reference overlays, interactive curve handles, stable per-path patch APIs and automated anatomy/reference scoring are not implemented. Inspect PNG details with a viewer or author a separate inspection layout. No new crop endpoint, automatic back-view generation, path morphing or native 3D turn is implied.',
-  documents: ['AGENT_ART_WORKFLOW.md', 'CHARACTER_DRAWING.md', 'ART_WORKFLOW.md', 'ADVANCED_API.md', 'RIGGING_API.md']
+  documents: ['AGENT_ART_WORKFLOW.md', 'CHARACTER_DRAWING.md', 'ART_WORKFLOW.md', 'ADVANCED_API.md', 'RIGGING_API.md', '.agents/skills/animation-production/SKILL.md']
 };
 
 export function workflowMarkdown(workflow = artWorkflow) {
   const out = [`# ${workflow.title}`, '', workflow.purpose, ''];
+  if (workflow.productionSkill) out.push('## Animation production skill', '', workflow.productionSkill.summary, '', workflow.productionSkill.workflow, '', `Read \`${workflow.productionSkill.entrypoint}\` in the checkout, or install the complete portable skill folder in your agent's supported skills directory.`, '');
   for (const [i, phase] of workflow.phases.entries()) {
     out.push(`## ${i + 1}. ${phase.title}`, '', phase.goal, '', ...phase.actions.map(a => `- ${a}`), '', `Continue when: ${phase.checkpoint}`, '', `Record: ${phase.evidence}`, '');
   }
@@ -106,6 +113,11 @@ export function agentArtBrief(workflow = artWorkflow) {
   return [
     'Use JSFL Studio\'s character-art workflow for this task.',
     'Read AGENTS.md and AGENT_ART_WORKFLOW.md, then run node agent.js capabilities, node agent.js workflow, and node agent.js read.',
+    ...(workflow.productionSkill ? [
+      `For story, design or animation work, read ${workflow.productionSkill.entrypoint} and the relevant linked references. If the package is unavailable, report that and use the workflow guidance below without claiming the skill was loaded.`,
+      workflow.productionSkill.workflow,
+      'Apply the animation principles selectively: clear staging and thought, anticipation, weight and contact, purposeful timing/spacing, arcs, solid construction and motivated overlap. Do not apply identical easing to every movement. Watch playback as well as inspecting endpoint and in-between frames.'
+    ] : []),
     'Preserve the current source and use revision-checked writes. Follow these phases:',
     ...workflow.phases.map((p, i) => `${i + 1}. ${p.title}: ${p.goal} Continue when: ${p.checkpoint} Record: ${p.evidence}`),
     'Review the actual design before building long animation. Do not treat a successful render, matching colors or a few tweens as evidence of likeness or quality.',

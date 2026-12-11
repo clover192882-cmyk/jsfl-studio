@@ -1,3 +1,5 @@
+For story, character, environment and animation work, load the portable [animation-production skill](.agents/skills/animation-production/SKILL.md). It teaches the 12 principles, reference study, story/shot planning, design, pose/contact timing and visual iteration, with worked examples and templates. See its [installation guide](.agents/skills/animation-production/INSTALL.md) for other agents.
+
 For character tasks, follow [AGENT_ART_WORKFLOW.md](AGENT_ART_WORKFLOW.md) and run `node agent.js workflow`. Inspect the still design and model sheet before long animation; record actual reference/PNG evidence and corrections. The in-app **Art workflow** button offers the same guide and a copyable agent brief.
 
 Read [CHARACTER_DRAWING.md](CHARACTER_DRAWING.md): characters default to reusable vector art and authored angle views, with optional images for references, textures, backgrounds or chosen cutouts. Do not use image generation for every pose/frame. A 2D rotation is not a turnaround.

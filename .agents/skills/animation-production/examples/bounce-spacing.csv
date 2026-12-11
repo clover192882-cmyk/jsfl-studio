@@ -1,0 +1,14 @@
+frame,time_seconds,center_x,center_y,phase
+0,0.000,160,400,launch
+2,0.083,172,345,rising
+4,0.167,184,300,rising
+6,0.250,196,265,rising
+8,0.333,208,240,rising
+10,0.417,220,225,rising
+12,0.500,232,220,apex
+14,0.583,244,225,falling
+16,0.667,256,240,falling
+18,0.750,268,265,falling
+20,0.833,280,300,falling
+22,0.917,292,345,falling
+24,1.000,304,400,contact
