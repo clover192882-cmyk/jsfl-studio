@@ -1,6 +1,7 @@
 import {artWorkflow} from './art-workflow.js';
 export const capabilities={
   apiVersion:3,
+  toolGuide:'AGENT_TOOLS.md',
   agentWorkflow:['capabilities','workflow','assets','asset ID image.png','read','write --revision N','status','audit','png --frame N','export'],
   artWorkflow:{endpoint:'/api/workflow',command:'node agent.js workflow',guide:'AGENT_ART_WORKFLOW.md',phases:artWorkflow.phases.map(p=>({id:p.id,title:p.title,checkpoint:p.checkpoint})),review:'Visual checkpoints with references and frame evidence; no automatic likeness score or mandatory approval flow.'},
   preferredCharacterArt:'Default to editable vector character art using designed Bezier contours and pressure-shaped brush strokes. Reuse named component and view symbols; use images for references, backgrounds, textures or intentional cutouts. Do not generate a new image for every pose/frame. Read CHARACTER_DRAWING.md.',
@@ -9,7 +10,7 @@ export const capabilities={
   limits:{frames:600,fps:[1,120],layers:64,symbols:256,symbolDepth:16,storedObjects:100000},
   document:['getTimeline','exitEditMode','getCustomFill','setCustomFill','getCustomStroke','setCustomStroke','addNewRectangle','addNewOval','addNewPrimitiveRectangle','addNewPrimitiveOval','addNewLine','addNewText','setTextString','setElementTextAttr','selectAll','selectNone','deleteSelection','moveSelectionBy','convertToSymbol','addItem','scaleSelection','rotateSelection','setElementProperty','getSelectionRect','addBitmap'],
   timeline:['currentFrame','currentLayer','frameCount','layers','addNewLayer','findLayerIndex','insertFrames','insertKeyframe','insertBlankKeyframe','createMotionTween'],
-  art:{paths:['addPoint','addCurve','addCubicCurve','close','newContour','makeShape'],images:'PNG assets through asset API and doc.addBitmap; ZIP export with external PNGs',folders:'normal/folder/mask/masked layers, parentLayer references; hidden folders hide descendants; contiguous children below parent',generatedImages:'Agent supplies images from its own generation tool; no model is bundled'},
+  art:{paths:['addPoint','addCurve','addCubicCurve','close','newContour','clear','makeShape'],images:'PNG assets through asset API and doc.addBitmap; ZIP export with external PNGs',folders:'normal/folder/mask/masked layers, parentLayer references; hidden folders hide descendants; contiguous children below parent',generatedImages:'Agent supplies images from its own generation tool; no model is bundled'},
   frame:['startFrame','duration','elements','tweenType','tweenEasing','motionTweenRotate','motionTweenRotateTimes','motionTweenScale','hasCustomEase','useSingleEaseCurve','getCustomEase','setCustomEase'],
   library:['items','itemExists','findItemIndex','selectItem','addItemToDocument','addNewItem','editItem'],
   instance:['x','y','scaleX','scaleY','rotation','colorAlphaPercent','name','libraryItem','firstFrame','loop'],

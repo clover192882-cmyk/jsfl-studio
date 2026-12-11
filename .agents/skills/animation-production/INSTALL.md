@@ -26,7 +26,7 @@ For another project, copy the complete `animation-production` folder to a locati
 
 ## Connect to JSFL Studio separately
 
-Run Studio locally for desktop agents and read the app's `AI_GUIDE.md`. The skill's Studio adapter explains revision-checked editing and frame review. A hosted Cloud preview link alone does not grant another desktop agent API access. Use the intended local instance and protect its application token.
+Run Studio locally for desktop agents. Read the app's `AGENT_TOOLS.md` for tool-by-tool steps and examples, then `AI_GUIDE.md` for exact connection contracts. The skill's Studio adapter explains revision-checked editing and frame review. A hosted Cloud preview link alone does not grant another desktop agent API access. Use the intended local instance and protect its application token.
 
 ## Boundaries
 

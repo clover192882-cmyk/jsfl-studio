@@ -117,4 +117,4 @@ Use the JSFL editor, named graphic symbols/folders, pen paths, procedural brush 
 
 This guide is advisory; it does not automatically grade likeness or track approval. Pinned reference overlays, interactive curve handles, stable per-path patch APIs and automated anatomy/reference scoring are not implemented. Inspect PNG details with a viewer or author a separate inspection layout. No new crop endpoint, automatic back-view generation, path morphing or native 3D turn is implied.
 
-Read: CHARACTER_DRAWING.md, ART_WORKFLOW.md, ADVANCED_API.md, RIGGING_API.md, .agents/skills/animation-production/SKILL.md.
+Read: AGENT_TOOLS.md, CHARACTER_DRAWING.md, ART_WORKFLOW.md, ADVANCED_API.md, RIGGING_API.md, .agents/skills/animation-production/SKILL.md.

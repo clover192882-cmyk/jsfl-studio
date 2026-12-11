@@ -1,6 +1,6 @@
 # JSFL Studio adapter
 
-This adapter connects artistic decisions to existing Studio tools. It does not add drawing APIs or change their limits. In a Studio checkout, the repository root contains `agent.js`, `AGENTS.md`, `AI_GUIDE.md`, `ADVANCED_API.md`, `RIGGING_API.md`, `CHARACTER_DRAWING.md` and `AGENT_ART_WORKFLOW.md`. Read those relative to the checkout root; a standalone skill installation may not include the app.
+This adapter connects artistic decisions to existing Studio tools. It does not add drawing APIs or change their limits. In a Studio checkout, start with `AGENT_TOOLS.md` for the step-by-step CLI/browser and drawing/animation tool walkthrough. The repository root also contains `agent.js`, `AGENTS.md`, `AI_GUIDE.md`, `ADVANCED_API.md`, `RIGGING_API.md`, `CHARACTER_DRAWING.md` and `AGENT_ART_WORKFLOW.md`. Read those relative to the checkout root; a standalone skill installation may not include the app.
 
 ## Before authoring
 

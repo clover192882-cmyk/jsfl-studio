@@ -96,7 +96,7 @@ export const artWorkflow = {
   ],
   availableNow: 'Use the JSFL editor, named graphic symbols/folders, pen paths, procedural brush outlines, masks, nested timelines, the zoom controls, and full-resolution frame PNGs. Model sheets and construction guides can be authored as ordinary JSFL artwork. Edit named components through source and revision-checked writes.',
   limits: 'This guide is advisory; it does not automatically grade likeness or track approval. Pinned reference overlays, interactive curve handles, stable per-path patch APIs and automated anatomy/reference scoring are not implemented. Inspect PNG details with a viewer or author a separate inspection layout. No new crop endpoint, automatic back-view generation, path morphing or native 3D turn is implied.',
-  documents: ['AGENT_ART_WORKFLOW.md', 'CHARACTER_DRAWING.md', 'ART_WORKFLOW.md', 'ADVANCED_API.md', 'RIGGING_API.md', '.agents/skills/animation-production/SKILL.md']
+  documents: ['AGENT_ART_WORKFLOW.md', 'AGENT_TOOLS.md', 'CHARACTER_DRAWING.md', 'ART_WORKFLOW.md', 'ADVANCED_API.md', 'RIGGING_API.md', '.agents/skills/animation-production/SKILL.md']
 };
 
 export function workflowMarkdown(workflow = artWorkflow) {
@@ -112,7 +112,7 @@ export function workflowMarkdown(workflow = artWorkflow) {
 export function agentArtBrief(workflow = artWorkflow) {
   return [
     'Use JSFL Studio\'s character-art workflow for this task.',
-    'Read AGENTS.md and AGENT_ART_WORKFLOW.md, then run node agent.js capabilities, node agent.js workflow, and node agent.js read.',
+    'Read AGENTS.md, AGENT_TOOLS.md and AGENT_ART_WORKFLOW.md, then run node agent.js capabilities, node agent.js workflow, and node agent.js read. AGENT_TOOLS.md explains each supported tool family, browser controls, prerequisites, steps, examples and failure recovery; use the live capability manifest for current limits.',
     ...(workflow.productionSkill ? [
       `For story, design or animation work, read ${workflow.productionSkill.entrypoint} and the relevant linked references. If the package is unavailable, report that and use the workflow guidance below without claiming the skill was loaded.`,
       workflow.productionSkill.workflow,

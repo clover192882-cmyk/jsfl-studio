@@ -4,7 +4,7 @@ This is the shared, agent-neutral entry point. Any agent with project-file acces
 
 For story development, character/environment design, animation or visual corrections, use the portable [animation-production skill](.agents/skills/animation-production/SKILL.md). Read its relevant references and worked examples. Continue from the current production phase; use a moving animatic for multi-shot work, pose/contact planning for motion, and observe → diagnose → change → compare for iteration. This complements the API guides below and does not add tools or require user approval for routine visual checkpoints.
 
-Read AI_GUIDE.md and ADVANCED_API.md before authoring artwork. Query `node agent.js capabilities` and `node agent.js read` against the running instance.
+Read [AGENT_TOOLS.md](AGENT_TOOLS.md) for step-by-step use of the CLI, browser controls and each supported drawing/animation tool family. Read AI_GUIDE.md and ADVANCED_API.md for exact API contracts before authoring artwork. Query `node agent.js capabilities` and `node agent.js read` against the running instance.
 
 Prefer native Animate structures for animation: draw reusable assets once, convert them to named symbols, place one animated instance per layer, and use sparse endpoint keys with classic motion tweens. Avoid generating a full drawing on every frame for translation, scale, rotation or opacity. Use frame-by-frame drawing only for deformations that the supported tween API cannot represent.
 

@@ -1,3 +1,5 @@
+Start with [AGENT_TOOLS.md](AGENT_TOOLS.md) for the complete tool walkthrough: connect, choose tools, author, inspect and export, with standalone examples and browser-control behavior. This file provides the detailed connection and API contracts.
+
 For story, character, environment and animation work, load the portable [animation-production skill](.agents/skills/animation-production/SKILL.md). It teaches the 12 principles, reference study, story/shot planning, design, pose/contact timing and visual iteration, with worked examples and templates. See its [installation guide](.agents/skills/animation-production/INSTALL.md) for other agents.
 
 For character tasks, follow [AGENT_ART_WORKFLOW.md](AGENT_ART_WORKFLOW.md) and run `node agent.js workflow`. Inspect the still design and model sheet before long animation; record actual reference/PNG evidence and corrections. The in-app **Art workflow** button offers the same guide and a copyable agent brief.
@@ -39,6 +41,9 @@ Send `Authorization: Bearer <token>` with every request below. There is no cross
 | --- | --- | --- |
 | GET | `/api/workflow` | Structured art phases, visual checkpoints, evidence requirements, tool boundaries, Markdown guide and copyable agent brief |
 | GET | `/api/capabilities` | Supported methods, native export features, preferred animation strategy, and limits |
+| GET | `/api/assets` | Registered PNG IDs, dimensions, byte sizes and versions |
+| PUT | `/api/assets/ID` | Upload or replace PNG bytes under an explicit ID; invalidates preview feedback and requests a browser rerender |
+| GET | `/api/assets/ID` | Retrieve the registered PNG bytes |
 | GET | `/api/project` | `{revision, filename, code, source, updatedAt}` |
 | PUT | `/api/project` | Replace the code with JSON `{revision, filename, code, source:"agent"}`; returns the new project |
 | GET | `/api/events` | Server-sent `project` events, including the current project on connection |
